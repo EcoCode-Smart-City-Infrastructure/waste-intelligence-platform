@@ -1,0 +1,80 @@
+# WIN OS installer CI — COPY to .github/workflows/win-os-installer-ci.yml
+#
+# Builds the Electron installer natively on each operating system, so
+# every release ships a real .exe (Windows), .dmg (macOS) and .AppImage +
+# .deb (Linux) — each one built on the machine kind it installs on, and
+# each one verified with the headless smoke test before it is published.
+#
+# Why CI builds them: .dmg needs macOS, the NSIS .exe needs Windows (or
+# Wine), and the AppImage needs Linux. No single developer machine can
+# produce all three. The cross-platform workflow (win-os-xplat-ci.yml)
+# already runs on these three runners; this job is the installer half.
+#
+# I cannot write .github/workflows/ myself (GitHub App 403), so Stephen
+# pastes this file by hand — same pattern as win-os-ci.yml and
+# win-os-xplat-ci.yml.
+#
+# Unsigned builds: the installers are unsigned on purpose for now.
+# Signing needs a certificate — Apple Developer Program ($99/yr) for
+# macOS, a code-signing certificate (a few hundred $/yr) for Windows —
+# which is a purchase decision for Stephen. Until then, users see the
+# SmartScreen / Gatekeeper warning and click through. To sign later,
+# add the certificate to the runner's secrets and set CSC_LINK /
+# CSC_KEY_PASSWORD (macOS) or win.certificateFile (Windows) — see
+# win-os/installer/electron-builder.yml.
+name: win-os-installer-ci
+
+on:
+  push:
+    branches: [win-os/initial-platform]
+    paths: ['win-os/installer/**']
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-15]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: win-os/installer
+    env:
+      # Never attempt code signing in CI until certificates exist.
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: win-os/installer/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Smoke test (Linux, headless)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a npm run smoke
+
+      - name: Smoke test (Windows / macOS)
+        if: runner.os != 'Linux'
+        run: npm run smoke
+
+      - name: Build installer for this OS
+        run: npm run dist -- --publish never
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: win-os-installer-${{ matrix.os }}
+          retention-days: 30
+          if-no-files-found: error
+          path: |
+            win-os/installer/dist/*.AppImage
+            win-os/installer/dist/*.deb
+            win-os/installer/dist/*.dmg
+            win-os/installer/dist/*.exe
+            win-os/installer/dist/*.blockmap

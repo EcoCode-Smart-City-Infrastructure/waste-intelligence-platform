@@ -1362,7 +1362,8 @@ Write-Host '  docker compose --profile core --profile intelligence --profile edg
   runBtn.addEventListener('click', function(){
     runBtn.disabled = true;
     status.textContent = 'Starting the installer…';
-    window.winOS.runInstaller().then(function(res){
+    var profiles = (typeof window.__winOSProfiles === 'function') ? window.__winOSProfiles() : null;
+    window.winOS.runInstaller(profiles ? { profiles: profiles } : {}).then(function(res){
       if (!res.started) {
         runBtn.disabled = false;
         status.textContent = res.reason || 'Installer did not start.';
@@ -1371,6 +1372,125 @@ Write-Host '  docker compose --profile core --profile intelligence --profile edg
         status.textContent = 'Installing… follow the prompts if your system asks for administrator permission.';
       }
     });
+  });
+})();
+</script>
+<script>
+/* WIN OS Installer — machine-adaptive shim (Electron only).
+   Asks the main process to analyze this machine (machine.js), shows the
+   result on the Customise step, and pre-selects the edition and software
+   that actually fit this hardware. The user can still change anything —
+   the recommendation is a starting point, not a lock. The selected
+   toggles decide which Compose profiles the installer deploys, via
+   window.__winOSProfiles(), read by the Run button above. */
+(function(){
+  if (!window.winOS) return;
+
+  // Styles for the machine panel, using the wizard's own theme variables
+  // so it matches in light and dark mode.
+  var css = document.createElement('style');
+  css.textContent = [
+    '.machine-panel{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0 0 18px;background:var(--card)}',
+    '.machine-panel h3{margin:0 0 10px;font-size:15px}',
+    '.mp-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;margin:0 0 10px}',
+    '.mp-grid span{display:block;font-size:11px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}',
+    '.mp-grid b{font-size:13px;font-weight:600}',
+    '.mp-grid code{font:inherit}',
+    '.mp-rec{margin:6px 0;font-size:13.5px}',
+    '.mp-rec code{background:var(--line);border-radius:5px;padding:1px 5px;font-size:12px}',
+    '.mp-warn{margin:6px 0;font-size:13px;color:#9a6a00;background:#fff8e1;border:1px solid #f0d48a;border-radius:8px;padding:8px 10px}',
+    '.mp-note{margin:6px 0;font-size:13px;color:var(--muted)}',
+    '@media (max-width:640px){.mp-grid{grid-template-columns:1fr}}'
+  ].join('\n');
+  document.head.appendChild(css);
+
+  function el(tag, cls, text){ var d = document.createElement(tag); if (cls) d.className = cls; if (text != null) d.textContent = text; return d; }
+
+  // Profiles currently selected in the wizard, from the toggle switches.
+  window.__winOSProfiles = function(){
+    var profiles = ['core'];
+    function on(label){
+      var t = document.querySelector('.tog[aria-label="' + label + '"]');
+      return t && t.getAttribute('aria-checked') === 'true';
+    }
+    if (on('Forecasting Engine') || on('AI Copilot')) profiles.push('intelligence');
+    if (on('Monitoring Stack')) profiles.push('monitoring');
+    if (on('Edge Bridge')) profiles.push('edge');
+    return profiles;
+  };
+
+  window.winOS.analyzeMachine().then(function(res){
+    var m = res.machine, rec = res.recommendation;
+    var pane = document.getElementById('pane-4');
+    if (!pane) return;
+
+    // --- the "Your machine" panel -----------------------------------------
+    var panel = el('div', 'machine-panel');
+    panel.innerHTML =
+      '<h3>Your machine — checked just now</h3>' +
+      '<div class="mp-grid">' +
+        '<div><span>Operating system</span><b>' + esc(m.osVersion) + '</b></div>' +
+        '<div><span>Processor</span><b>' + esc(m.cpuModel) + ' · ' + m.cpuCores + ' cores</b></div>' +
+        '<div><span>Memory</span><b>' + m.totalMemGB + ' GB total · ' + m.freeMemGB + ' GB free</b></div>' +
+        '<div><span>Disk</span><b>' + (m.diskFreeGB == null ? 'not measured' : m.diskFreeGB + ' GB free of ' + m.diskTotalGB + ' GB') + '</b></div>' +
+        '<div><span>Docker</span><b>' + (m.docker.present ? (m.docker.daemonRunning ? 'Installed and running' : 'Installed, not running') : 'Not installed — the installer adds it') + '</b></div>' +
+        '<div><span>Installer</span><b>' + esc(m.installerFile) + '</b></div>' +
+      '</div>' +
+      '<p class="mp-rec">Recommended for this machine: <b>' + esc(rec.edition) + '</b> — profiles ' +
+        rec.profiles.map(function(p){ return '<code>' + p + '</code>'; }).join(' + ') + '.</p>';
+    rec.warnings.forEach(function(w){
+      var p = el('p', 'mp-warn', '⚠ ' + w); panel.appendChild(p);
+    });
+    rec.notes.forEach(function(n){
+      var p = el('p', 'mp-note', n); panel.appendChild(p);
+    });
+    var editionLabel = pane.querySelector('.f');
+    pane.insertBefore(panel, editionLabel);
+
+    // --- apply the recommendation to the wizard's own controls ------------
+    var card = pane.querySelector('#editionCards .card[data-edition="' + rec.edition + '"]');
+    if (card) card.click();
+    Object.keys(rec.toggles).forEach(function(label){
+      var t = document.querySelector('.tog[aria-label="' + label + '"]');
+      if (!t || t.disabled) return;
+      var want = rec.toggles[label] ? 'true' : 'false';
+      if (t.getAttribute('aria-checked') !== want) t.click();
+    });
+
+    // --- real numbers in the drive bar -------------------------------------
+    if (m.diskTotalGB != null) {
+      var dn = document.getElementById('driveName');
+      var df = document.getElementById('driveFree');
+      if (dn) dn.textContent = 'Install drive — ' + m.diskTotalGB + ' GB';
+      if (df) df.textContent = m.diskFreeGB + ' GB free';
+      var fixBar = function(){
+        var du = document.getElementById('driveUse');
+        var need = document.getElementById('driveNeed');
+        if (!du || !need) return;
+        var total = parseFloat(need.textContent) || 0;
+        du.style.width = Math.min(100, total / m.diskTotalGB * 100) + '%';
+      };
+      fixBar();
+      ['#editionCards', '#compList'].forEach(function(sel){
+        var n = document.querySelector(sel);
+        if (n) n.addEventListener('click', function(){ setTimeout(fixBar, 0); });
+      });
+    }
+
+    // --- blocked: not enough disk — do not let the install start -----------
+    if (rec.blocked) {
+      var runBtn = null;
+      document.querySelectorAll('button').forEach(function(b){
+        if (b.textContent.indexOf('Run installer now') !== -1) runBtn = b;
+      });
+      if (runBtn) {
+        runBtn.disabled = true;
+        var st = runBtn.nextElementSibling;
+        if (st) st.textContent = 'Install is paused: free at least 10 GB on this drive first, then restart the wizard.';
+      }
+    }
+
+    function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   });
 })();
 </script>

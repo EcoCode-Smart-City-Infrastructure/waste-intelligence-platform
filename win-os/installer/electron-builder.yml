@@ -9,11 +9,15 @@
 # natural place to build all three distributables on every release.
 appId: ai.ecocode.win-os-installer
 productName: WIN OS Installer
+# One file per machine kind, so CI artifacts never collide and the user can
+# tell at a glance which download matches their computer.
+artifactName: WIN-OS-Installer-${version}-${os}-${arch}.${ext}
 copyright: Copyright © EcoGreen Biotech / EcoCode
 directories:
   output: dist
 files:
   - main.js
+  - machine.js
   - preload.js
   - renderer/**/*
   - resources/**/*

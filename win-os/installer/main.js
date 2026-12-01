@@ -22,6 +22,7 @@ const fs = require('fs');
 const http = require('http');
 const os = require('os');
 const path = require('path');
+const machine = require('./machine');
 
 const isWin = process.platform === 'win32';
 const isMac = process.platform === 'darwin';
@@ -82,9 +83,19 @@ app.whenReady().then(() => {
         const prereqs = await mainWindow.webContents.executeJavaScript(
           'window.winOS.checkPrereqs().then(r => JSON.stringify({ git: r.git.present, docker: r.docker.present, compose: r.compose.present }))'
         );
+        // Machine analysis must return a recommendation for this host.
+        const analysis = await mainWindow.webContents.executeJavaScript(
+          'window.winOS.analyzeMachine().then(a => JSON.stringify({ edition: a.recommendation.edition, profiles: a.recommendation.profiles, diskFreeGB: a.machine.diskFreeGB }))'
+        );
+        // The machine panel is injected asynchronously after analysis —
+        // give it a moment, then check it rendered with a recommendation.
+        await new Promise((r) => setTimeout(r, 3000));
+        const machinePanel = await mainWindow.webContents.executeJavaScript(
+          '!!document.querySelector(".machine-panel") && document.querySelector(".machine-panel").textContent.includes("Recommended for this machine")'
+        );
         // eslint-disable-next-line no-console
-        console.log(`SMOKE ${hasBridge && hasRunButton ? 'OK' : 'FAIL'}: bridge=${hasBridge} runButton=${hasRunButton} prereqs=${prereqs}`);
-        process.exit(hasBridge && hasRunButton ? 0 : 1);
+        console.log(`SMOKE ${hasBridge && hasRunButton && machinePanel ? 'OK' : 'FAIL'}: bridge=${hasBridge} runButton=${hasRunButton} prereqs=${prereqs} analysis=${analysis} machinePanel=${machinePanel}`);
+        process.exit(hasBridge && hasRunButton && machinePanel ? 0 : 1);
       } catch (err) {
         // eslint-disable-next-line no-console
         console.error('SMOKE FAIL:', err.message);
@@ -152,6 +163,12 @@ ipcMain.handle('winos:check-prereqs', async () => {
   };
 });
 
+// Full machine analysis + the customized install plan for this machine.
+ipcMain.handle('winos:analyze-machine', async () => {
+  const m = await machine.analyze();
+  return { machine: m, recommendation: machine.recommend(m) };
+});
+
 ipcMain.handle('winos:check-health', () => new Promise((resolve) => {
   const req = http.get(API_HEALTH_URL, { timeout: 5000 }, (res) => {
     let body = '';
@@ -181,8 +198,17 @@ function streamChild(child, done) {
   child.on('close', (code) => done(code === null ? -1 : code, null));
 }
 
-ipcMain.handle('winos:run-installer', async () => {
+ipcMain.handle('winos:run-installer', async (_event, opts = {}) => {
   if (currentInstall) return { started: false, reason: 'An install is already running.' };
+
+  // Profiles chosen in the wizard (Customise step). Only known profile
+  // names reach the script, as WIN_OS_PROFILES. Defaults to core.
+  const KNOWN = ['core', 'intelligence', 'monitoring', 'edge'];
+  const profiles = Array.isArray(opts.profiles)
+    ? opts.profiles.filter((p) => KNOWN.includes(p))
+    : [];
+  if (!profiles.includes('core')) profiles.unshift('core');
+  const profilesEnv = profiles.join(' ');
 
   const script = scriptPath();
   if (!fs.existsSync(script)) {
@@ -207,11 +233,11 @@ ipcMain.handle('winos:run-installer', async () => {
   });
   if (response !== 1) return { started: false, reason: 'Cancelled by user.' };
 
-  send('winos:install-log', { stream: 'stdout', text: `WIN OS Installer — running ${path.basename(script)}\n` });
+  send('winos:install-log', { stream: 'stdout', text: `WIN OS Installer — running ${path.basename(script)} (profiles: ${profilesEnv})\n` });
 
-  if (isWin) return runWindowsInstaller(script);
-  if (isMac) return runMacInstaller(script);
-  return runLinuxInstaller(script);
+  if (isWin) return runWindowsInstaller(script, profilesEnv);
+  if (isMac) return runMacInstaller(script, profilesEnv);
+  return runLinuxInstaller(script, profilesEnv);
 });
 
 function finishInstall(code, errorText) {
@@ -224,13 +250,16 @@ function finishInstall(code, errorText) {
 // Runs elevated through UAC. The elevated process cannot stream its output
 // back to this process directly, so it tees everything to a temp log file
 // that we tail and forward to the wizard.
-async function runWindowsInstaller(script) {
+async function runWindowsInstaller(script, profilesEnv) {
   const logPath = path.join(os.tmpdir(), `win-os-install-${Date.now()}.log`);
   const isAdmin = (await runCommand('net', ['session'])).ok;
 
+  // The profile list has to be set inside the (possibly elevated)
+  // PowerShell session, since elevation starts a fresh environment.
+  const envSet = `$env:WIN_OS_PROFILES='${profilesEnv}'; `;
   const psCommand = isAdmin
-    ? `& '${script}' *>&1 | Tee-Object -FilePath '${logPath}'`
-    : `Start-Process powershell -Verb RunAs -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-Command',"& '${script}' *>&1 | Tee-Object -FilePath '${logPath}'" -Wait`;
+    ? `${envSet}& '${script}' *>&1 | Tee-Object -FilePath '${logPath}'`
+    : `Start-Process powershell -Verb RunAs -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-Command',"${envSet}& '${script}' *>&1 | Tee-Object -FilePath '${logPath}'" -Wait`;
 
   const launcher = spawn('powershell', ['-NoProfile', '-Command', psCommand], {
     windowsHide: true,
@@ -274,8 +303,10 @@ async function runWindowsInstaller(script) {
 // The macOS script needs no sudo (Homebrew installs Docker Desktop without
 // it), so it runs directly with its output streamed. Docker Desktop still
 // needs its first manual launch — the script tells the user and stops.
-function runMacInstaller(script) {
-  const child = spawn('bash', [script], { env: { ...process.env } });
+function runMacInstaller(script, profilesEnv) {
+  const child = spawn('bash', [script], {
+    env: { ...process.env, WIN_OS_PROFILES: profilesEnv },
+  });
   currentInstall = { child };
   streamChild(child, (code, err) => finishInstall(code, err));
   return { started: true, elevated: false };
@@ -286,7 +317,7 @@ function runMacInstaller(script) {
 // prompt, output still streams). Fall back to a non-interactive sudo check,
 // then to running the script in the user's terminal so sudo can ask for a
 // password there.
-async function runLinuxInstaller(script) {
+async function runLinuxInstaller(script, profilesEnv) {
   const hasPkexec = await commandExists('pkexec');
   const hasDocker = (await runCommand('docker', ['--version'])).ok;
 
@@ -294,30 +325,36 @@ async function runLinuxInstaller(script) {
     if (!hasDocker && !hasPkexec) {
       const sudoOk = (await runCommand('sudo', ['-n', 'true'])).ok;
       if (!sudoOk) {
-        return runInTerminal(script);
+        return runInTerminal(script, profilesEnv);
       }
     }
-    const child = spawn('bash', [script], { env: { ...process.env } });
+    const child = spawn('bash', [script], {
+      env: { ...process.env, WIN_OS_PROFILES: profilesEnv },
+    });
     currentInstall = { child };
     streamChild(child, (code, err) => finishInstall(code, err));
     return { started: true, elevated: false };
   }
 
-  const child = spawn('pkexec', ['bash', script], { env: { ...process.env } });
+  // pkexec scrubs the environment, so pass the profiles through env(1).
+  const child = spawn('pkexec', ['env', `WIN_OS_PROFILES=${profilesEnv}`, 'bash', script], {
+    env: { ...process.env },
+  });
   currentInstall = { child };
   streamChild(child, (code, err) => finishInstall(code, err));
   return { started: true, elevated: true };
 }
 
-async function runInTerminal(script) {
+async function runInTerminal(script, profilesEnv) {
   // No graphical elevation available and sudo needs a password: hand the
   // script to the user's terminal emulator, where sudo can prompt normally.
+  const runCmd = `WIN_OS_PROFILES='${profilesEnv}' bash ${script}`;
   const terminals = [
-    ['x-terminal-emulator', ['-e', `bash ${script}; echo; read -p "Press Enter to close…"`]],
-    ['gnome-terminal', ['--', 'bash', '-c', `bash ${script}; echo; read -p "Press Enter to close…"`]],
-    ['konsole', ['-e', `bash ${script}; echo; read -p "Press Enter to close…"`]],
-    ['xfce4-terminal', ['-e', `bash ${script}; echo; read -p "Press Enter to close…"`]],
-    ['xterm', ['-e', `bash ${script}; echo; read -p "Press Enter to close…"`]],
+    ['x-terminal-emulator', ['-e', `${runCmd}; echo; read -p "Press Enter to close…"`]],
+    ['gnome-terminal', ['--', 'bash', '-c', `${runCmd}; echo; read -p "Press Enter to close…"`]],
+    ['konsole', ['-e', `${runCmd}; echo; read -p "Press Enter to close…"`]],
+    ['xfce4-terminal', ['-e', `${runCmd}; echo; read -p "Press Enter to close…"`]],
+    ['xterm', ['-e', `${runCmd}; echo; read -p "Press Enter to close…"`]],
   ];
   for (const [cmd, args] of terminals) {
     if (await commandExists(cmd)) {

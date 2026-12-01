@@ -145,3 +145,32 @@
   (or in win-os-xplat-ci); code signing is an unpaid decision for
   Stephen (Apple $99/yr, Windows cert a few hundred $/yr) — unsigned
   builds will show SmartScreen/Gatekeeper warnings.
+- 2026-12-01: Installer optimized for per-machine customization (Stephen:
+  analyze the machine and install a customized build per device, with
+  the .exe/.dmg built dynamically in cross-platform CI). New
+  win-os/installer/machine.js measures the host (OS, CPU, RAM, disk,
+  Docker/Git, WSL on Windows) and recommends edition + Compose profiles
+  (Pro + intelligence + monitoring on a healthy machine; Core only under
+  4 GB RAM or 20 GB free disk; install refused under 10 GB free, with a
+  plain-language reason); recommend() is pure and unit-tested with plain
+  node across 7 machine shapes. The wizard's Customise step now shows a
+  "Your machine" panel with real numbers, pre-selects the recommendation
+  (user can still change anything), and passes the chosen profiles to the
+  installer via WIN_OS_PROFILES — both scripts now deploy with
+  `-f compose.yaml -f compose.prod.yaml` and the chosen --profile flags
+  (previously prod overlay only, which defines just postgres+api).
+  electron-builder.yml now names artifacts per OS/arch
+  (WIN-OS-Installer-<ver>-<os>-<arch>). New copy-ready CI workflow
+  win-os/ci/win-os-installer-ci.yml builds + smoke-tests the installer on
+  ubuntu-24.04, windows-2025, macos-15 and uploads the three artifacts
+  (Stephen pastes it into .github/workflows/ by hand; App cannot write
+  there). TRAP FOUND: electron-builder's default file set silently
+  excludes new top-level modules — machine.js was missing from the
+  packaged AppImage (dev run passed, packaged app died with "Cannot
+  find module"); fixed by an explicit `files:` list, and the packaged
+  AppImage now passes the same smoke test. Second trap: this VM's /tmp
+  is a 512 MB tmpfs and an AppImage extracts ~500 MB there — a leftover
+  extraction starves the next launch; keep /tmp clear. Verified: dev
+  smoke + packaged AppImage smoke both OK (bridge, Run button, prereqs,
+  analysis, machine panel). Windows/macOS distributables and code
+  signing still to do (signing is a purchase decision for Stephen).

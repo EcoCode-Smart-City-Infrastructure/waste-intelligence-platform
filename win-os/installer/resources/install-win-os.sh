@@ -10,6 +10,12 @@
 #   4. Runs the shipped preflight checks, then deploys WIN Core
 #   5. Runs verify-deployment.sh (the same 6 checks CI runs)
 #
+# Profiles: WIN_OS_PROFILES controls which Compose profiles are deployed
+# (space-separated, default "core"). The Electron installer sets it from
+# the machine analysis (e.g. "core intelligence monitoring"); running the
+# script by hand installs Core only unless you set it, e.g.:
+#   WIN_OS_PROFILES="core intelligence monitoring" bash install-win-os.sh
+#
 # Usage:
 #   bash install-win-os.sh            # installs into ~/win-os
 #   bash install-win-os.sh /opt/win-os
@@ -25,6 +31,7 @@ set -euo pipefail
 REPO="https://github.com/EcoCode-Smart-City-Infrastructure/waste-intelligence-platform.git"
 BRANCH="win-os/initial-platform"
 INSTALL_DIR="${1:-$HOME/win-os}"
+PROFILES="${WIN_OS_PROFILES:-core}"
 
 say()  { printf '\n==> %s\n' "$*"; }
 ok()   { printf '    [ok] %s\n' "$*"; }
@@ -111,21 +118,25 @@ say "Running preflight checks…"
 bash win-os/infrastructure/deployment/preflight.sh
 ok "Preflight passed."
 
-say "Deploying WIN Core (this builds the images — first run takes a few minutes)…"
-docker compose --profile core -f win-os/compose.prod.yaml up -d --build
+say "Deploying WIN OS (profiles: $PROFILES — this builds the images, first run takes a few minutes)…"
+PROFILE_ARGS=""
+for p in $PROFILES; do PROFILE_ARGS="$PROFILE_ARGS --profile $p"; done
+# Both files: compose.yaml defines every service; compose.prod.yaml is the
+# production overlay (localhost-only API port, production environment).
+# shellcheck disable=SC2086
+docker compose $PROFILE_ARGS -f win-os/compose.yaml -f win-os/compose.prod.yaml up -d --build
 
 say "Verifying the deployment…"
 bash win-os/infrastructure/deployment/verify-deployment.sh
 
 say "WIN OS is installed and verified."
 echo
+echo "  Profiles:    $PROFILES"
 echo "  API health:  http://127.0.0.1:8080/health/live"
 echo "  API docs:    http://127.0.0.1:8080/docs"
 echo "  Install dir: $INSTALL_DIR"
 echo
-echo "Optional profiles (run from $INSTALL_DIR):"
-echo "  docker compose --profile intelligence -f win-os/compose.yaml up -d --build"
-echo "  docker compose --profile edge         -f win-os/compose.yaml up -d --build"
-echo "  docker compose --profile monitoring   -f win-os/compose.yaml up -d --build"
+echo "More profiles later (run from $INSTALL_DIR):"
+echo "  WIN_OS_PROFILES=\"core intelligence monitoring\" bash install-win-os.sh"
 echo "Stop everything:"
-echo "  docker compose --profile core --profile intelligence --profile edge --profile monitoring down"
+echo "  docker compose --profile core --profile intelligence --profile edge --profile monitoring -f win-os/compose.yaml -f win-os/compose.prod.yaml down"

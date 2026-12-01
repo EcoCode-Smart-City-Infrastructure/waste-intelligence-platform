@@ -10,6 +10,12 @@
 #   4. Runs the shipped PowerShell preflight checks, then deploys WIN Core
 #   5. Runs verify-deployment.ps1 (the same 6 checks CI runs)
 #
+# Profiles: $env:WIN_OS_PROFILES controls which Compose profiles are
+# deployed (space-separated, default "core"). The Electron installer sets
+# it from the machine analysis (e.g. "core intelligence monitoring");
+# running the script by hand installs Core only unless you set it, e.g.:
+#   $env:WIN_OS_PROFILES="core intelligence monitoring"; .\install-win-os.ps1
+#
 # Usage (run PowerShell as Administrator the first time):
 #   Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 #   .\install-win-os.ps1
@@ -28,6 +34,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $Repo   = 'https://github.com/EcoCode-Smart-City-Infrastructure/waste-intelligence-platform.git'
 $Branch = 'win-os/initial-platform'
+$Profiles = if ($env:WIN_OS_PROFILES) { $env:WIN_OS_PROFILES } else { 'core' }
 
 function Say  { param([string]$m) Write-Host "`n==> $m" -ForegroundColor Cyan }
 function Ok   { param([string]$m) Write-Host "    [ok] $m" -ForegroundColor Green }
@@ -116,21 +123,24 @@ Say 'Running preflight checks…'
 & .\win-os\infrastructure\deployment\preflight.ps1
 Ok 'Preflight passed.'
 
-Say 'Deploying WIN Core (this builds the images — first run takes a few minutes)…'
-docker compose --profile core -f win-os/compose.prod.yaml up -d --build
+Say "Deploying WIN OS (profiles: $Profiles — this builds the images, first run takes a few minutes)…"
+$profileArgs = @()
+foreach ($p in ($Profiles -split '\s+' | Where-Object { $_ })) { $profileArgs += '--profile'; $profileArgs += $p }
+# Both files: compose.yaml defines every service; compose.prod.yaml is the
+# production overlay (localhost-only API port, production environment).
+docker compose @profileArgs -f win-os/compose.yaml -f win-os/compose.prod.yaml up -d --build
 
 Say 'Verifying the deployment…'
 & .\win-os\infrastructure\deployment\verify-deployment.ps1
 
 Say 'WIN OS is installed and verified.'
 Write-Host ''
+Write-Host "  Profiles:    $Profiles"
 Write-Host '  API health:  http://127.0.0.1:8080/health/live'
 Write-Host '  API docs:    http://127.0.0.1:8080/docs'
 Write-Host "  Install dir: $InstallDir"
 Write-Host ''
-Write-Host "Optional profiles (run from $InstallDir):"
-Write-Host '  docker compose --profile intelligence -f win-os/compose.yaml up -d --build'
-Write-Host '  docker compose --profile edge         -f win-os/compose.yaml up -d --build'
-Write-Host '  docker compose --profile monitoring   -f win-os/compose.yaml up -d --build'
+Write-Host "More profiles later (run from $InstallDir):"
+Write-Host '  $env:WIN_OS_PROFILES="core intelligence monitoring"; .\install-win-os.ps1'
 Write-Host 'Stop everything:'
-Write-Host '  docker compose --profile core --profile intelligence --profile edge --profile monitoring down'
+Write-Host '  docker compose --profile core --profile intelligence --profile edge --profile monitoring -f win-os/compose.yaml -f win-os/compose.prod.yaml down'

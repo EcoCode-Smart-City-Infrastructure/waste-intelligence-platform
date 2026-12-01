@@ -16,16 +16,24 @@ contextBridge.exposeInMainWorld('winOS', {
   /** Host facts the System check step displays. */
   getPlatform: () => ipcRenderer.invoke('winos:get-platform'),
 
+  /**
+   * Full machine analysis + the customized install plan for this machine:
+   * { machine, recommendation }. See machine.js for the rules.
+   */
+  analyzeMachine: () => ipcRenderer.invoke('winos:analyze-machine'),
+
   /** { git, docker, compose } — each { present, version }. */
   checkPrereqs: () => ipcRenderer.invoke('winos:check-prereqs'),
 
   /**
    * Runs the bundled installer after the main process shows the consent
-   * dialog. Resolves { started: true } once the install begins, or
+   * dialog. Pass { profiles } (e.g. ['core','intelligence']) to choose
+   * which Compose profiles the installer deploys; defaults to core.
+   * Resolves { started: true } once the install begins, or
    * { started: false, reason } if the user cancelled or it could not start.
    * Progress arrives via onInstallLog / onInstallDone.
    */
-  runInstaller: () => ipcRenderer.invoke('winos:run-installer'),
+  runInstaller: (opts) => ipcRenderer.invoke('winos:run-installer', opts || {}),
 
   /** Subscribe to streamed installer output: ({ stream, text }) => void. */
   onInstallLog: (cb) => {
