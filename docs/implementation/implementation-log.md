@@ -130,3 +130,18 @@
   pins dockerfile: Dockerfile.win-os for both services. No workflow
   re-paste needed for run #5 (the fix is app code + compose, not the
   workflow file); sentinel bumped to run 5.
+- 2026-12-01: Electron installer app added at win-os/installer/ (Stephen
+  asked for a wizard that installs natively, not just a web preview).
+  The wizard UI is reused as the renderer; main.js runs the bundled
+  auto-install scripts (resources/install-win-os.sh/.ps1, byte-identical
+  to the goal files) after a consent dialog, with elevation through the
+  OS (UAC relaunch on Windows, pkexec on Linux, none needed on macOS),
+  and streams the log into the wizard. preload.js exposes only six named
+  calls — no generic exec channel. Verified in this VM: npm install OK,
+  headless smoke test passes (bridge present, "Run installer now" button
+  wired, prereq check answers git present / docker absent), and the
+  packaged Linux AppImage (108 MB) passes the same smoke test. Windows
+  (.exe) and macOS (.dmg) distributables must be built on their own OS
+  (or in win-os-xplat-ci); code signing is an unpaid decision for
+  Stephen (Apple $99/yr, Windows cert a few hundred $/yr) — unsigned
+  builds will show SmartScreen/Gatekeeper warnings.

@@ -1,0 +1,44 @@
+# electron-builder configuration for the WIN OS Installer.
+# Build on the target OS for that OS's distributable:
+#   macOS   -> npm run dist:mac    (produces .dmg)
+#   Windows -> npm run dist:win    (produces NSIS .exe)
+#   Linux   -> npm run dist:linux  (produces .AppImage and .deb)
+# Cross-building Windows/macOS from Linux is not supported here on
+# purpose: .dmg requires macOS, NSIS requires Windows (or Wine).
+# CI note: the repo's win-os-xplat-ci runs on all three OSes and is the
+# natural place to build all three distributables on every release.
+appId: ai.ecocode.win-os-installer
+productName: WIN OS Installer
+copyright: Copyright © EcoGreen Biotech / EcoCode
+directories:
+  output: dist
+files:
+  - main.js
+  - preload.js
+  - renderer/**/*
+  - resources/**/*
+  - package.json
+extraResources:
+  - from: resources
+    to: resources
+win:
+  target: nsis
+  # No custom icon yet — add renderer/icon.ico + icon.png (512x512) and
+  # point win.icon / linux.icon at them before a branded public release.
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: WIN OS Installer
+mac:
+  target: dmg
+  category: public.app-category.utilities
+linux:
+  target:
+    - AppImage
+    - deb
+  category: Utility
+  maintainer: EcoGreen Biotech
+deb:
+  depends:
+    - curl

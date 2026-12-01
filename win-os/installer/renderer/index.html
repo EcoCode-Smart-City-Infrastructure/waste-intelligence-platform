@@ -1,0 +1,1378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>WIN OS Installer</title>
+<style>
+  :root{
+    --bg:#e9edf0; --bg2:#dde3e8;
+    --win:#ffffff; --win2:#f4f6f7; --line:#e2e7ea; --line2:#d3dade;
+    --ink:#10161a; --ink2:#3d4a52; --muted:#71808a;
+    --accent:#0e7a5f; --accent2:#0a5f4a; --accent-soft:#e6f4ef;
+    --amber:#b7791f; --amber-soft:#fdf3e0;
+    --red:#c0392b;
+    --shadow:0 24px 70px rgba(16,30,35,.22), 0 4px 18px rgba(16,30,35,.10);
+    --radius:20px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#070a0c; --bg2:#0d1216;
+      --win:#12181d; --win2:#171f26; --line:#232e36; --line2:#2e3c46;
+      --ink:#eef3f5; --ink2:#b9c6cd; --muted:#7f929e;
+      --accent:#2fbf9b; --accent2:#4fd3ae; --accent-soft:#122a24;
+      --amber:#e0a93e; --amber-soft:#2b2210;
+      --shadow:0 24px 70px rgba(0,0,0,.6), 0 4px 18px rgba(0,0,0,.4);
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; color:var(--ink);
+    font-family: ui-sans-system, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background:
+      radial-gradient(900px 500px at 15% -5%, rgba(14,122,95,.16), transparent 60%),
+      radial-gradient(800px 500px at 90% 110%, rgba(14,122,95,.12), transparent 60%),
+      linear-gradient(160deg, var(--bg), var(--bg2));
+    min-height:100dvh; display:flex;
+    padding:18px 14px 28px;
+    -webkit-font-smoothing:antialiased;
+  }
+  button,[role="button"],select,input{font:inherit}
+  button{min-height:40px}
+
+  /* ---------- Installer window ---------- */
+  .window{
+    width:100%; max-width:980px; margin:auto; background:var(--win);
+    border:1px solid var(--line2); border-radius:var(--radius);
+    box-shadow:var(--shadow); overflow:hidden;
+    display:flex; flex-direction:column;
+  }
+  .chrome{
+    display:flex; align-items:center; gap:12px;
+    padding:12px 18px; border-bottom:1px solid var(--line);
+    background:var(--win2);
+  }
+  .dots{display:flex; gap:7px}
+  .dots i{width:11px;height:11px;border-radius:50%;display:block}
+  .dots i:nth-child(1){background:#e0655a}.dots i:nth-child(2){background:#e5b84f}.dots i:nth-child(3){background:#57b06a}
+  .chrome-title{font-size:12.5px; letter-spacing:.04em; color:var(--muted); font-weight:600; text-transform:uppercase}
+  .chrome-ver{margin-left:auto; font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums}
+  .chrome-ver b{color:var(--ink2); font-weight:700}
+
+  .body{display:grid; grid-template-columns:264px 1fr; min-height:600px}
+
+  /* ---------- Sidebar ---------- */
+  aside{
+    border-right:1px solid var(--line); background:var(--win2);
+    padding:26px 20px 22px; display:flex; flex-direction:column; gap:22px;
+  }
+  .brand{display:flex; align-items:center; gap:12px}
+  .mark{
+    width:44px;height:44px;border-radius:12px; flex:none;
+    background:var(--ink); color:var(--win);
+    display:grid; place-items:center; font-weight:800; letter-spacing:-.02em; font-size:15px;
+    position:relative; overflow:hidden;
+  }
+  .mark::after{content:""; position:absolute; inset:auto -30% -55% -30%; height:60%; background:var(--accent); opacity:.9; border-radius:50%}
+  .mark span{position:relative; z-index:1}
+  .brand h1{font-size:17px; margin:0; letter-spacing:-.02em; line-height:1.05}
+  .brand p{margin:2px 0 0; font-size:12px; color:var(--muted)}
+  .steps{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px}
+  .steps li{
+    display:flex; gap:11px; align-items:flex-start; padding:9px 10px; border-radius:10px;
+    color:var(--muted); font-size:13.5px; line-height:1.3;
+  }
+  .steps li .n{
+    width:22px;height:22px;border-radius:50%; flex:none; margin-top:-1px;
+    border:1.5px solid var(--line2); display:grid; place-items:center;
+    font-size:11.5px; font-weight:700; background:var(--win); color:var(--muted);
+  }
+  .steps li.active{color:var(--ink); background:var(--win); box-shadow:0 1px 4px rgba(0,0,0,.06); font-weight:650}
+  .steps li.active .n{border-color:var(--accent); background:var(--accent); color:#fff}
+  .steps li.done{color:var(--ink2)}
+  .steps li.done .n{border-color:var(--accent); background:var(--accent-soft); color:var(--accent); font-size:12px}
+  .steps small{display:block; font-weight:400; color:var(--muted); font-size:11.5px; margin-top:1px}
+  .side-foot{margin-top:auto; border-top:1px solid var(--line); padding-top:14px}
+  .side-foot p{margin:0; font-size:11.5px; color:var(--muted); line-height:1.55}
+  .disk-mini{margin-top:10px}
+  .disk-mini .lbl{display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-bottom:5px}
+  .bar{height:6px; border-radius:99px; background:var(--line); overflow:hidden}
+  .bar i{display:block; height:100%; background:var(--accent); border-radius:99px; transition:width .5s ease}
+
+  /* ---------- Main pane ---------- */
+  main{padding:30px 34px 0; display:flex; flex-direction:column; min-width:0}
+  .pane{display:none; animation:fade .28s ease}
+  .pane.on{display:block}
+  @keyframes fade{from{opacity:0; transform:translateY(5px)}to{opacity:1; transform:none}}
+  @media (prefers-reduced-motion: reduce){ .pane{animation:none} *{transition:none !important} }
+  .kicker{font-size:11.5px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); margin:0 0 8px}
+  h2{font-size:27px; letter-spacing:-.03em; line-height:1.08; margin:0 0 10px; font-weight:750}
+  .lede{font-size:14.5px; line-height:1.6; color:var(--ink2); margin:0 0 20px; max-width:56ch}
+  .lede b{color:var(--ink)}
+
+  .feat{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin:0 0 22px}
+  .feat > div{border:1px solid var(--line); border-radius:14px; padding:13px 14px; background:var(--win)}
+  .feat .ic{font-size:17px; line-height:1}
+  .feat h3{font-size:13px; margin:7px 0 3px}
+  .feat p{font-size:12px; color:var(--muted); line-height:1.5; margin:0}
+
+  label.f{display:block; font-size:12.5px; font-weight:650; color:var(--ink2); margin:0 0 7px}
+  select.inp, input.inp{
+    width:100%; min-height:44px; border:1px solid var(--line2); border-radius:11px;
+    background:var(--win); color:var(--ink); padding:0 13px; font-size:14px; outline:none;
+  }
+  select.inp:focus, input.inp:focus{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft)}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+  .note{font-size:12.5px; color:var(--muted); line-height:1.55; background:var(--win2); border:1px solid var(--line); border-radius:12px; padding:12px 14px}
+
+  /* selectable cards */
+  .cards{display:grid; gap:10px}
+  .cards.c3{grid-template-columns:repeat(3,1fr)}
+  .card{
+    text-align:left; width:100%; border:1.5px solid var(--line); background:var(--win);
+    border-radius:15px; padding:16px; cursor:pointer; color:var(--ink);
+    display:flex; flex-direction:column; gap:4px; min-height:44px;
+    transition:border-color .15s, box-shadow .15s, transform .15s;
+  }
+  .card:hover{border-color:var(--line2)}
+  .card.sel{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft)}
+  .card .top{display:flex; align-items:center; justify-content:space-between; gap:8px}
+  .card .ttl{font-size:15px; font-weight:700; letter-spacing:-.01em}
+  .card .sub{font-size:12.5px; color:var(--muted); line-height:1.5}
+  .card .meta{font-size:11.5px; color:var(--accent); font-weight:700; margin-top:4px}
+  .pill{font-size:10.5px; font-weight:750; letter-spacing:.05em; text-transform:uppercase; background:var(--accent-soft); color:var(--accent); padding:3px 8px; border-radius:99px; white-space:nowrap}
+  .pill.grey{background:var(--win2); color:var(--muted); border:1px solid var(--line)}
+  .os-ic{width:34px;height:34px; border-radius:9px; background:var(--win2); border:1px solid var(--line); display:grid; place-items:center}
+  .os-ic svg{width:19px;height:19px; stroke:var(--ink2); fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round}
+
+  .seg{display:inline-flex; background:var(--win2); border:1px solid var(--line); border-radius:11px; padding:3px; gap:3px}
+  .seg button{border:0; background:transparent; color:var(--muted); border-radius:8px; padding:0 16px; min-height:36px; font-size:13px; font-weight:650; cursor:pointer}
+  .seg button.sel{background:var(--win); color:var(--ink); box-shadow:0 1px 4px rgba(0,0,0,.12)}
+
+  /* scan */
+  .scanlist{list-style:none; margin:0 0 16px; padding:0; display:flex; flex-direction:column}
+  .scanlist li{display:flex; align-items:center; gap:12px; padding:11px 4px; border-bottom:1px solid var(--line); font-size:14px}
+  .scanlist li:last-child{border-bottom:0}
+  .scanlist .st{margin-left:auto; font-size:12.5px; color:var(--muted); font-variant-numeric:tabular-nums; text-align:right}
+  .scanlist .st b{color:var(--ink); font-weight:650}
+  .spin{width:17px;height:17px;flex:none;border-radius:50%;border:2px solid var(--line2);border-top-color:var(--accent);animation:sp .7s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .okdot{width:19px;height:19px;flex:none;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:800}
+  .pendot{width:19px;height:19px;flex:none;border-radius:50%;border:1.5px solid var(--line2)}
+  .verdict{display:none; border-radius:14px; padding:14px 16px; font-size:13.5px; line-height:1.55; background:var(--accent-soft); border:1px solid var(--accent); color:var(--ink)}
+  .verdict.show{display:block}
+  .verdict b{color:var(--accent2)}
+
+  /* components / toggles */
+  .comp{display:flex; flex-direction:column; border:1px solid var(--line); border-radius:15px; overflow:hidden; margin-bottom:16px}
+  .comp-row{display:flex; align-items:center; gap:13px; padding:13px 15px; border-bottom:1px solid var(--line); background:var(--win)}
+  .comp-row:last-child{border-bottom:0}
+  .comp-row .tx{flex:1; min-width:0}
+  .comp-row .tx b{font-size:13.5px; display:block}
+  .comp-row .tx span{font-size:12px; color:var(--muted); line-height:1.45; display:block; margin-top:1px}
+  .comp-row .sz{font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap}
+  .tog{
+    width:46px; height:27px; border-radius:99px; border:0; flex:none; cursor:pointer; padding:0; min-height:27px;
+    background:var(--line2); position:relative; transition:background .18s;
+  }
+  .tog::after{content:""; position:absolute; top:3px; left:3px; width:21px; height:21px; border-radius:50%; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.25); transition:left .18s}
+  .tog[aria-checked="true"]{background:var(--accent)}
+  .tog[aria-checked="true"]::after{left:22px}
+  .tog:disabled{opacity:.45; cursor:not-allowed}
+  .req{font-size:10px; font-weight:750; letter-spacing:.05em; text-transform:uppercase; color:var(--muted)}
+
+  .drivebar{border:1px solid var(--line); border-radius:14px; padding:14px 15px; margin-bottom:16px}
+  .drivebar .lbl{display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:8px}
+  .drivebar .lbl span{color:var(--muted)}
+  .stackbar{display:flex; height:12px; border-radius:99px; overflow:hidden; background:var(--line)}
+  .stackbar i{display:block; height:100%}
+
+  /* install */
+  .ringwrap{display:flex; gap:22px; align-items:center; margin-bottom:20px; flex-wrap:wrap}
+  .ring{width:104px;height:104px;flex:none;position:relative}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .pct{position:absolute; inset:0; display:grid; place-items:center; font-size:22px; font-weight:750; letter-spacing:-.02em; font-variant-numeric:tabular-nums}
+  .ring-meta h3{margin:0 0 4px; font-size:16.5px; letter-spacing:-.01em}
+  .ring-meta p{margin:0; font-size:13px; color:var(--muted); line-height:1.55}
+  .ring-meta p b{color:var(--ink2)}
+  .phases{list-style:none; margin:0 0 16px; padding:0; display:flex; flex-direction:column; gap:7px}
+  .phases li{display:flex; align-items:center; gap:10px; font-size:13.5px; color:var(--muted); padding:8px 11px; border-radius:10px}
+  .phases li.cur{background:var(--win2); color:var(--ink); font-weight:650; border:1px solid var(--line)}
+  .phases li.done{color:var(--ink2)}
+  .phases .tm{margin-left:auto; font-size:11.5px; font-variant-numeric:tabular-nums}
+  .log{
+    background:#0c1114; color:#a9c4b8; border-radius:13px; padding:13px 15px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size:11.8px; line-height:1.75; height:148px; overflow:auto; white-space:pre-wrap; word-break:break-word;
+  }
+  @media (prefers-color-scheme: light){ .log{background:#10181c} }
+  .log .t{color:#5f7a6e}.log .g{color:#4fd3ae}.log .w{color:#e8c268}
+
+  /* real installer downloads */
+  .dl-panel{border:1.5px solid var(--accent); background:var(--accent-soft); border-radius:15px; padding:16px; margin-bottom:22px}
+  .dl-panel h3{margin:0 0 4px; font-size:16px; letter-spacing:-.01em}
+  .dl-panel p{margin:0 0 13px; font-size:13px; color:var(--ink2); line-height:1.55}
+  .dl-btns{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  .dl-btn{display:flex; align-items:center; gap:12px; text-align:left; border:1px solid var(--accent); background:var(--win); color:var(--ink); border-radius:12px; padding:13px 15px; cursor:pointer; min-height:56px; width:100%}
+  .dl-btn:hover{border-color:var(--accent2); box-shadow:0 2px 10px rgba(0,0,0,.08)}
+  .dl-btn svg{width:22px;height:22px;flex:none;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .dl-btn .fn{font-weight:700; font-size:14px; display:block; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .dl-btn .fm{font-size:12px; color:var(--muted); display:block; margin-top:1px}
+  .dl-btn .rec{margin-left:auto; flex:none}
+  .dl-how{margin:12px 0 0 !important; font-size:12.5px; color:var(--ink2); line-height:1.7}
+  .dl-how code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; background:var(--win); border:1px solid var(--line2); border-radius:6px; padding:1px 6px; white-space:nowrap}
+  .preview-tag{display:flex; align-items:center; gap:10px; font-size:11.5px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin:0 0 14px}
+  .preview-tag::after{content:""; flex:1; height:1px; background:var(--line)}
+
+  /* done */
+  .bigcheck{width:72px;height:72px;border-radius:50%;background:var(--accent);display:grid;place-items:center;margin:6px 0 16px; animation:pop .45s ease}
+  .bigcheck svg{width:34px;height:34px;stroke:#fff;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+  .summary{border:1px solid var(--line); border-radius:15px; overflow:hidden; margin-bottom:16px}
+  .summary dl{margin:0}
+  .summary .row{display:flex; justify-content:space-between; gap:16px; padding:11px 15px; border-bottom:1px solid var(--line); font-size:13.5px}
+  .summary .row:last-child{border-bottom:0}
+  .summary dt{color:var(--muted)} .summary dd{margin:0; font-weight:650; text-align:right}
+
+  /* footer */
+  footer{
+    margin-top:auto; display:flex; align-items:center; gap:10px;
+    padding:16px 0 22px; border-top:1px solid var(--line); margin-top:26px;
+  }
+  .foot-note{font-size:12px; color:var(--muted); margin-right:auto; line-height:1.45}
+  .btn{
+    border-radius:11px; padding:0 20px; min-height:44px; font-size:14px; font-weight:650;
+    cursor:pointer; border:1px solid var(--line2); background:var(--win); color:var(--ink);
+  }
+  .btn:hover{border-color:var(--muted)}
+  .btn.primary{background:var(--accent); border-color:var(--accent); color:#fff; min-width:132px}
+  .btn.primary:hover{background:var(--accent2)}
+  .btn.primary:disabled{opacity:.45; cursor:not-allowed}
+  .btn.ghost{border-color:transparent; color:var(--muted)}
+  .btn.danger{color:var(--red)}
+  .toast{
+    position:fixed; left:50%; bottom:22px; transform:translate(-50%,16px); opacity:0; pointer-events:none;
+    background:var(--ink); color:var(--win); font-size:13.5px; font-weight:600;
+    padding:12px 18px; border-radius:12px; box-shadow:var(--shadow); transition:.25s; z-index:50; max-width:92vw; text-align:center;
+  }
+  .toast.show{opacity:1; transform:translate(-50%,0)}
+
+  .mobile-steps{display:none}
+
+  @media (max-width:760px){
+    body{padding:0; align-items:stretch}
+    .window{border-radius:0; border:0; min-height:100dvh}
+    .body{grid-template-columns:1fr; min-height:0}
+    aside{display:none}
+    main{padding:22px 18px 0}
+    h2{font-size:23px}
+    .feat{grid-template-columns:1fr}
+    .cards.c3{grid-template-columns:1fr}
+    .grid2{grid-template-columns:1fr}
+    .dl-btns{grid-template-columns:1fr}
+    .mobile-steps{display:flex; align-items:center; gap:10px; margin-bottom:18px}
+    .mobile-steps .bar{flex:1}
+    .mobile-steps span{font-size:12px; color:var(--muted); font-weight:650; white-space:nowrap}
+    footer{flex-wrap:wrap}
+    .foot-note{width:100%; margin:0 0 4px}
+    .btn.primary{flex:1}
+  }
+</style>
+</head>
+<body>
+
+<div class="window" role="dialog" aria-label="WIN OS Setup">
+  <div class="chrome">
+    <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="chrome-title">WIN OS Setup</div>
+    <div class="chrome-ver">WIN OS <b>v0.2</b> · Installer 2.4</div>
+  </div>
+
+  <div class="body">
+    <aside>
+      <div class="brand">
+        <div class="mark"><span>W</span></div>
+        <div>
+          <h1>WIN OS</h1>
+          <p>Waste Intelligence OS</p>
+        </div>
+      </div>
+      <ol class="steps" id="stepsList">
+        <li data-s="1"><span class="n">1</span><span>Welcome<small>Language &amp; region</small></span></li>
+        <li data-s="2"><span class="n">2</span><span>Platform<small>PC · Mac · Linux</small></span></li>
+        <li data-s="3"><span class="n">3</span><span>System check<small>Host &amp; prerequisites</small></span></li>
+        <li data-s="4"><span class="n">4</span><span>Customise<small>Edition &amp; software</small></span></li>
+        <li data-s="5"><span class="n">5</span><span>Install<small>Automatic setup</small></span></li>
+        <li data-s="6"><span class="n">6</span><span>Personalise<small>Device &amp; workspace</small></span></li>
+        <li data-s="7"><span class="n">7</span><span>Finish<small>Ready to launch</small></span></li>
+      </ol>
+      <div class="side-foot">
+        <p>Setup checks your host and prepares the runtime, dependencies, and services for you — no manual downloads.</p>
+        <div class="disk-mini">
+          <div class="lbl"><span>Space needed</span><span id="sideSize">6.4 GB</span></div>
+          <div class="bar"><i id="sideBar" style="width:9%"></i></div>
+        </div>
+      </div>
+    </aside>
+
+    <main>
+      <div class="mobile-steps">
+        <span id="mStepLabel">Step 1 of 7</span>
+        <div class="bar"><i id="mBar" style="width:14%"></i></div>
+      </div>
+
+      <!-- 1 · WELCOME -->
+      <section class="pane on" id="pane-1">
+        <p class="kicker">Step 1 — Welcome</p>
+        <h2>Welcome to WIN OS</h2>
+        <p class="lede">This wizard sets up <b>WIN OS</b> — the Waste Intelligence platform — on this computer and does the tedious parts for you: checking the host, preparing the runtime and dependencies, and deploying the services you choose. It keeps the calm, step-by-step feel of the classic installers, minus the hunting for downloads. <b>WIN OS runs on top of your existing system</b> as a set of services — it doesn’t replace your operating system.</p>
+        <div class="feat">
+          <div><div class="ic">⚙️</div><h3>Prerequisites, handled</h3><p>Setup checks the host first — runtime, memory, storage, ports — and prepares what the platform needs.</p></div>
+          <div><div class="ic">🧭</div><h3>Guided, start to finish</h3><p>One clear step at a time. Go back and change anything before deployment begins.</p></div>
+          <div><div class="ic">🖥️</div><h3>PC, Mac, or Linux</h3><p>One wizard, three hosts — with the right path for each: Docker Desktop &amp; WSL2 on PC, Docker Desktop on Mac, native on Linux.</p></div>
+        </div>
+        <div class="grid2">
+          <div>
+            <label class="f" for="lang">Language</label>
+            <select class="inp" id="lang">
+              <option>English (United States)</option>
+              <option>English (United Kingdom)</option>
+              <option>Español</option>
+              <option>Français</option>
+              <option>Deutsch</option>
+              <option>Português</option>
+            </select>
+          </div>
+          <div>
+            <label class="f" for="region">Region &amp; time zone</label>
+            <select class="inp" id="region">
+              <option>United States — Eastern</option>
+              <option>United States — Central</option>
+              <option>United States — Mountain</option>
+              <option>United States — Pacific</option>
+              <option>United Kingdom — London</option>
+              <option>Europe — Berlin</option>
+            </select>
+          </div>
+        </div>
+        <p class="note" style="margin-top:16px"><b>Concept preview:</b> this page is an interactive simulation of the WIN OS installer — walking through it doesn’t install or change anything on your device. In the real flow, WIN OS deploys as containerised services (API, forecasting, copilot, monitoring, edge) on your host, and removing it is as simple as stopping the stack. Times and sizes shown are illustrative estimates.</p>
+      </section>
+
+      <!-- 2 · PLATFORM -->
+      <section class="pane" id="pane-2">
+        <p class="kicker">Step 2 — Platform</p>
+        <h2>Where are you installing?</h2>
+        <p class="lede">Pick the kind of computer in front of you. Each host takes a slightly different path — a PC uses Docker Desktop with WSL2, a Mac uses Docker Desktop, and Linux runs the stack natively (Ubuntu Server LTS is the reference host). You can’t pick wrong: the next step re-checks everything.</p>
+        <div class="cards c3" id="platformCards">
+          <button type="button" class="card sel" data-platform="PC">
+            <span class="top"><span class="os-ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span><span class="pill">Most common</span></span>
+            <span class="ttl">PC</span>
+            <span class="sub">Windows desktops &amp; laptops. Deploys via Docker Desktop with the WSL2 backend.</span>
+            <span class="meta">Intel / AMD · x64</span>
+          </button>
+          <button type="button" class="card" data-platform="Mac">
+            <span class="top"><span class="os-ic"><svg viewBox="0 0 24 24"><path d="M12 5.5c-1 .1-2.3-.7-2.8-1.7-.5 1-.4 2.3.3 3.1.6.8 1.8 1.2 2.7.8.1-.8 0-1.6-.2-2.2Z"/><path d="M12 8c-1.6-1-3.6-.9-5 .4-2 1.9-1.7 5.7.4 8.2.8 1 1.8 2.6 3.1 2.5 1.2-.1 1.7-.8 3.2-.8s2 .8 3.2.8c1.3.1 2.2-1.4 3-2.4-2.3-1.4-2-4.7.2-6.1-1-1.4-2.6-2-4.1-1.6Z"/></svg></span></span>
+            <span class="ttl">Mac</span>
+            <span class="sub">MacBook, iMac, Mac mini &amp; Mac Studio. Deploys via Docker Desktop for Mac.</span>
+            <span class="meta">Apple silicon / Intel</span>
+          </button>
+          <button type="button" class="card" data-platform="Linux">
+            <span class="top"><span class="os-ic"><svg viewBox="0 0 24 24"><path d="M12 3c2 0 3.2 2 3.2 4.4 0 1.5-.5 2.4-.5 3.8 0 1 .7 1.8.7 3 0 1.9-1.5 2.8-3.4 2.8s-3.4-.9-3.4-2.8c0-1.2.7-2 .7-3 0-1.4-.5-2.3-.5-3.8C8.8 5 10 3 12 3Z"/><circle cx="10.6" cy="7.2" r=".4" fill="currentColor"/><circle cx="13.4" cy="7.2" r=".4" fill="currentColor"/><path d="M7 20c1.5-1 3.2-1.4 5-1.4s3.5.4 5 1.4"/></svg></span></span>
+            <span class="ttl">Linux</span>
+            <span class="sub">Native deployment with Docker Compose — Ubuntu Server LTS is the verified reference host.</span>
+            <span class="meta">x64 / ARM64</span>
+          </button>
+        </div>
+        <div style="margin-top:18px">
+          <label class="f">Processor architecture</label>
+          <div class="seg" id="archSeg" role="group" aria-label="Architecture">
+            <button type="button" class="sel" data-arch="Auto-detect">Auto-detect</button>
+            <button type="button" data-arch="x64">x64</button>
+            <button type="button" data-arch="ARM64">ARM64</button>
+            <button type="button" data-arch="Apple silicon">Apple silicon</button>
+          </div>
+          <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0;line-height:1.55">Auto-detect is recommended — the system check confirms it before anything is installed.</p>
+        </div>
+      </section>
+
+      <!-- 3 · SCAN -->
+      <section class="pane" id="pane-3">
+        <p class="kicker">Step 3 — System check</p>
+        <h2>Checking this computer</h2>
+        <p class="lede">Setup runs a preflight on the host — processor, memory, storage, the container runtime, and network ports — the checks you’d otherwise run by hand in a terminal.</p>
+        <ul class="scanlist" id="scanList">
+          <li data-scan><span class="slot"><span class="pendot"></span></span><span>Host &amp; architecture</span><span class="st">Waiting…</span></li>
+          <li data-scan><span class="slot"><span class="pendot"></span></span><span>Processor &amp; memory</span><span class="st">Waiting…</span></li>
+          <li data-scan><span class="slot"><span class="pendot"></span></span><span>Storage</span><span class="st">Waiting…</span></li>
+          <li data-scan><span class="slot"><span class="pendot"></span></span><span>Container runtime</span><span class="st">Waiting…</span></li>
+          <li data-scan><span class="slot"><span class="pendot"></span></span><span>Network &amp; ports</span><span class="st">Waiting…</span></li>
+          <li data-scan><span class="slot"><span class="pendot"></span></span><span>Database &amp; migrations</span><span class="st">Waiting…</span></li>
+          <li data-scan><span class="slot"><span class="pendot"></span></span><span>Sensors &amp; edge devices</span><span class="st">Waiting…</span></li>
+        </ul>
+        <div class="verdict" id="scanVerdict">✓ <b>Good to go.</b> In this simulated check, the host meets every requirement and all <b>7 preflight groups</b> pass. On a real machine, anything missing is flagged here with the exact fix — before deployment starts.</div>
+        <div style="margin-top:16px">
+          <button type="button" class="btn" id="rescanBtn">↻ &nbsp;Run check again</button>
+        </div>
+      </section>
+
+      <!-- 4 · CUSTOMISE -->
+      <section class="pane" id="pane-4">
+        <p class="kicker">Step 4 — Customise</p>
+        <h2>Choose your edition &amp; software</h2>
+        <p class="lede">Everything below is deployed automatically as services on your host. The core platform and runtime are always included — the rest is up to you.</p>
+
+        <label class="f">Edition</label>
+        <div class="cards" id="editionCards" style="margin-bottom:18px">
+          <button type="button" class="card" data-edition="WIN OS Core" data-edsize="0">
+            <span class="top"><span class="ttl">WIN OS Core</span><span class="pill grey">6.4 GB</span></span>
+            <span class="sub">The essentials — core platform, dashboard, and device management for a single site.</span>
+          </button>
+          <button type="button" class="card sel" data-edition="WIN OS Pro" data-edsize="2.1">
+            <span class="top"><span class="ttl">WIN OS Pro</span><span class="pill">Recommended · 8.5 GB</span></span>
+            <span class="sub">Core plus the Forecasting Engine and AI Copilot — the full intelligence surface.</span>
+          </button>
+          <button type="button" class="card" data-edition="WIN OS Edge" data-edsize="3.4">
+            <span class="top"><span class="ttl">WIN OS Edge</span><span class="pill grey">9.8 GB</span></span>
+            <span class="sub">Everything in Pro, plus the Edge Bridge for bins, sensors, and field hardware.</span>
+          </button>
+        </div>
+
+        <label class="f">Install location</label>
+        <div class="drivebar">
+          <div class="lbl"><b id="driveName">Local Disk (C:) — 512 GB SSD</b><span id="driveFree">238 GB free</span></div>
+          <div class="stackbar"><i style="width:52%;background:var(--line2)"></i><i id="driveUse" style="width:2%;background:var(--accent)"></i></div>
+          <div class="lbl" style="margin:8px 0 0"><span>Grey = already used</span><span>Green = WIN OS (<span id="driveNeed">8.5 GB</span>)</span></div>
+        </div>
+
+        <label class="f">Platform, dependencies &amp; software — deployed automatically</label>
+        <div class="comp" id="compList">
+          <div class="comp-row"><div class="tx"><b>Core platform &amp; runtime</b><span>WIN OS API, database, and service runtime — the foundation every edition needs.</span></div><span class="req">Required</span><span class="sz">1.8 GB</span><button type="button" class="tog" role="switch" aria-checked="true" aria-label="Core platform" disabled></button></div>
+          <div class="comp-row"><div class="tx"><b>Host dependencies</b><span>Compose stack, environment, and service configuration prepared for this host.</span></div><span class="sz">640 MB</span><button type="button" class="tog" role="switch" aria-checked="true" aria-label="Host dependencies" data-size="0.64"></button></div>
+          <div class="comp-row"><div class="tx"><b>Edge device drivers</b><span>Drivers and pairing support for bins, scales, and sensors on the Edge profile.</span></div><span class="sz">210 MB</span><button type="button" class="tog" role="switch" aria-checked="true" aria-label="Edge device drivers" data-size="0.21"></button></div>
+          <div class="comp-row"><div class="tx"><b>Forecasting Engine</b><span>Demand and fill-level forecasting service (Pro &amp; Edge).</span></div><span class="sz">1.4 GB</span><button type="button" class="tog comp-opt" role="switch" aria-checked="true" aria-label="Forecasting Engine" data-size="1.4"></button></div>
+          <div class="comp-row"><div class="tx"><b>AI Copilot</b><span>On-device assistant for routes, reports, and questions.</span></div><span class="sz">980 MB</span><button type="button" class="tog comp-opt" role="switch" aria-checked="true" aria-label="AI Copilot" data-size="0.98"></button></div>
+          <div class="comp-row"><div class="tx"><b>Monitoring Stack</b><span>Health checks, metrics, and alerts for every service.</span></div><span class="sz">520 MB</span><button type="button" class="tog comp-opt" role="switch" aria-checked="true" aria-label="Monitoring Stack" data-size="0.52"></button></div>
+          <div class="comp-row"><div class="tx"><b>Edge Bridge</b><span>Connects bins, scales, and sensors in the field (Edge edition).</span></div><span class="sz">760 MB</span><button type="button" class="tog comp-opt" role="switch" aria-checked="false" aria-label="Edge Bridge" data-size="0.76"></button></div>
+          <div class="comp-row"><div class="tx"><b>Developer Tools</b><span>CLI, local API sandbox, and diagnostics console.</span></div><span class="sz">430 MB</span><button type="button" class="tog comp-opt" role="switch" aria-checked="false" aria-label="Developer Tools" data-size="0.43"></button></div>
+        </div>
+        <p class="note">Illustrative total size: <b id="totalSize" style="color:var(--ink)">8.5 GB</b> · Estimated time: <b id="totalTime" style="color:var(--ink)">~12 minutes</b> in this concept. On a real host, size and time depend on the images and services selected.</p>
+      </section>
+
+      <!-- 5 · INSTALL -->
+      <section class="pane" id="pane-5">
+        <p class="kicker">Step 5 — Install</p>
+        <h2 id="installTitle">Installing WIN OS</h2>
+        <p class="lede" id="installLede">Two things live on this step. First, the <b>real installer</b>: download the auto-install script for your machine and run it — that is what actually installs WIN OS. Below it, a <b>preview</b> walks through what the script does, in the same order the verified real deployment uses, so you can watch it here before running anything.</p>
+        <div class="dl-panel">
+          <h3>Get the real installer</h3>
+          <p>These buttons download the actual auto-install scripts — the real thing, not the simulation. Run the script on your machine and it installs Git and Docker if they’re missing, clones WIN OS, runs the preflight checks, deploys WIN Core, and verifies the result with the same 6 checks CI runs. Each script is plain text, so you can read every step before running it.</p>
+          <div class="dl-btns">
+            <button type="button" class="dl-btn" id="dlSh">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15 7.5 10.5"/><path d="M4 19.5h16"/></svg>
+              <span><span class="fn">install-win-os.sh</span><span class="fm">Mac &amp; Linux · Bash · 5.6 KB</span></span>
+              <span class="pill rec" id="recSh" style="display:none">Your platform</span>
+            </button>
+            <button type="button" class="dl-btn" id="dlPs">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15 7.5 10.5"/><path d="M4 19.5h16"/></svg>
+              <span><span class="fn">install-win-os.ps1</span><span class="fm">Windows · PowerShell · 6.6 KB</span></span>
+              <span class="pill rec" id="recPs" style="display:none">Your platform</span>
+            </button>
+          </div>
+          <p class="dl-how">Run it — <b>Mac / Linux:</b> <code>bash install-win-os.sh</code> &nbsp;·&nbsp; <b>Windows:</b> open PowerShell as Administrator, allow the script once with <code>Set-ExecutionPolicy -Scope Process Bypass</code>, then <code>.\install-win-os.ps1</code></p>
+        </div>
+        <p class="preview-tag">Preview — simulated install</p>
+        <div class="ringwrap">
+          <div class="ring">
+            <svg width="104" height="104" viewBox="0 0 104 104">
+              <circle cx="52" cy="52" r="46" fill="none" stroke="var(--line)" stroke-width="9"/>
+              <circle id="ringFg" cx="52" cy="52" r="46" fill="none" stroke="var(--accent)" stroke-width="9" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="289"/>
+            </svg>
+            <div class="pct" id="ringPct">0%</div>
+          </div>
+          <div class="ring-meta">
+            <h3 id="curTask">Preparing setup…</h3>
+            <p><b id="etaTxt">Estimating time remaining…</b><br><span id="curDetail">Checking the install plan against your system check.</span></p>
+          </div>
+        </div>
+        <ol class="phases" id="phaseList">
+          <li data-ph>Preparing &amp; verifying the install plan<span class="tm"></span></li>
+          <li data-ph>Pulling WIN OS service images<span class="tm"></span></li>
+          <li data-ph>Preparing runtime &amp; dependencies<span class="tm"></span></li>
+          <li data-ph>Deploying software &amp; services<span class="tm"></span></li>
+          <li data-ph>Configuring &amp; verifying<span class="tm"></span></li>
+        </ol>
+        <div class="log" id="installLog" aria-live="polite"></div>
+        <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">
+          <button type="button" class="btn" id="pauseBtn">Pause</button>
+          <button type="button" class="btn" id="speedBtn">Speed: 1×</button>
+        </div>
+      </section>
+
+      <!-- 6 · PERSONALISE -->
+      <section class="pane" id="pane-6">
+        <p class="kicker">Step 6 — Personalise</p>
+        <h2>Make it yours</h2>
+        <p class="lede">A few last details so WIN OS greets you properly on first launch. You can change all of this later in Settings.</p>
+        <div class="grid2">
+          <div><label class="f" for="devName">Device name</label><input class="inp" id="devName" value="WIN-Workstation" autocomplete="off"></div>
+          <div><label class="f" for="opName">Your name</label><input class="inp" id="opName" placeholder="e.g. Stephen" autocomplete="off"></div>
+          <div><label class="f" for="orgName">Workspace / organisation</label><input class="inp" id="orgName" placeholder="e.g. EcoGreen Biotech" autocomplete="off"></div>
+          <div><label class="f" for="themeSel">Appearance</label>
+            <select class="inp" id="themeSel"><option>Match system</option><option>Light</option><option>Dark</option></select>
+          </div>
+        </div>
+        <div class="comp" style="margin-top:18px">
+          <div class="comp-row"><div class="tx"><b>Automatic updates</b><span>Keep drivers and WIN OS current in the background.</span></div><button type="button" class="tog" role="switch" aria-checked="true" aria-label="Automatic updates"></button></div>
+          <div class="comp-row"><div class="tx"><b>Start WIN OS at sign-in</b><span>Services are ready the moment you log in.</span></div><button type="button" class="tog" role="switch" aria-checked="true" aria-label="Start at sign-in"></button></div>
+          <div class="comp-row"><div class="tx"><b>Share anonymous diagnostics</b><span>Helps improve driver matching. No personal data, ever.</span></div><button type="button" class="tog" role="switch" aria-checked="false" aria-label="Share diagnostics"></button></div>
+        </div>
+      </section>
+
+      <!-- 7 · FINISH -->
+      <section class="pane" id="pane-7">
+        <div class="bigcheck"><svg viewBox="0 0 24 24"><path d="M4 12.5 9.5 18 20 6.5"/></svg></div>
+        <h2>WIN OS is ready</h2>
+        <p class="lede">Simulated setup is complete — in the real deployment, this is the point where every service has passed its health check and your first workspace is waiting. Welcome aboard.</p>
+        <div class="summary">
+          <dl>
+            <div class="row"><dt>Platform</dt><dd id="sumPlatform">PC · x64</dd></div>
+            <div class="row"><dt>Edition</dt><dd id="sumEdition">WIN OS Pro</dd></div>
+            <div class="row"><dt>Device name</dt><dd id="sumDevice">WIN-Workstation</dd></div>
+            <div class="row"><dt>Preflight</dt><dd id="sumDrivers">7 groups · all passed (simulated)</dd></div>
+            <div class="row"><dt>Software installed</dt><dd id="sumSoftware">—</dd></div>
+            <div class="row"><dt>Total size</dt><dd id="sumSize">8.5 GB</dd></div>
+            <div class="row"><dt>Install time</dt><dd id="sumTime">—</dd></div>
+          </dl>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button type="button" class="btn primary" id="launchBtn" style="min-width:0">Launch WIN OS →</button>
+          <button type="button" class="btn" id="logBtn">View install log</button>
+          <button type="button" class="btn ghost" id="restartBtn">Run setup again</button>
+        </div>
+        <div class="log" id="finalLog" style="display:none;margin-top:14px;height:180px"></div>
+      </section>
+
+      <footer id="wizardFoot">
+        <span class="foot-note" id="footNote">You can go back at any point before installation begins.</span>
+        <button type="button" class="btn ghost danger" id="cancelBtn">Cancel</button>
+        <button type="button" class="btn" id="backBtn" style="display:none">← Back</button>
+        <button type="button" class="btn primary" id="nextBtn">Continue →</button>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script type="text/plain" id="scriptSh">#!/usr/bin/env bash
+# WIN OS Auto Installer — macOS and Linux
+# Installs everything WIN OS needs and deploys WIN Core on this machine.
+#
+# What it does:
+#   1. Checks for Git, Docker and the Compose plugin (installs them if missing)
+#   2. Clones the WIN OS branch of waste-intelligence-platform
+#   3. Creates .env from win-os/.env.example (dev defaults — replace the
+#      secrets before any production use)
+#   4. Runs the shipped preflight checks, then deploys WIN Core
+#   5. Runs verify-deployment.sh (the same 6 checks CI runs)
+#
+# Usage:
+#   bash install-win-os.sh            # installs into ~/win-os
+#   bash install-win-os.sh /opt/win-os
+#
+# Requirements: macOS 12+ (Homebrew) or a Debian/Ubuntu/Fedora/RHEL-based
+# Linux with sudo. Docker Desktop must be started once by hand on macOS
+# after install (the script waits for the daemon and tells you how).
+# This script never stores or prints any secret. Nothing here is sent
+# anywhere; all installs come from the official Docker/Homebrew/apt/dnf
+# sources. Review it before running — it is yours to read.
+set -euo pipefail
+
+REPO="https://github.com/EcoCode-Smart-City-Infrastructure/waste-intelligence-platform.git"
+BRANCH="win-os/initial-platform"
+INSTALL_DIR="${1:-$HOME/win-os}"
+
+say()  { printf '\n==> %s\n' "$*"; }
+ok()   { printf '    [ok] %s\n' "$*"; }
+warn() { printf '    [!] %s\n' "$*"; }
+die()  { printf '\n[ERROR] %s\n' "$*" >&2; exit 1; }
+
+OS="$(uname -s)"
+[[ "$OS" == "Linux" || "$OS" == "Darwin" ]] || die "This installer supports macOS and Linux. On Windows, use install-win-os.ps1."
+
+say "WIN OS Auto Installer — $OS"
+echo "This will install Git and Docker (if missing), clone WIN OS into"
+echo "  $INSTALL_DIR"
+echo "and deploy WIN Core there. Press Enter to continue, or Ctrl-C to stop."
+read -r _
+
+have() { command -v "$1" >/dev/null 2>&1; }
+
+# --- Git -----------------------------------------------------------------
+if have git; then ok "Git found: $(git --version)"; else
+  say "Installing Git…"
+  if [[ "$OS" == "Darwin" ]]; then
+    have brew || die "Homebrew is required to install Git on macOS: https://brew.sh"
+    brew install git
+  elif have apt-get; then sudo apt-get update && sudo apt-get install -y git
+  elif have dnf; then sudo dnf install -y git
+  elif have yum; then sudo yum install -y git
+  else die "No supported package manager found (need apt, dnf, yum or Homebrew)."; fi
+  ok "Git installed."
+fi
+
+# --- Docker ---------------------------------------------------------------
+if have docker && docker compose version >/dev/null 2>&1; then
+  ok "Docker + Compose found: $(docker --version)"
+else
+  say "Installing Docker…"
+  if [[ "$OS" == "Darwin" ]]; then
+    have brew || die "Homebrew is required to install Docker Desktop on macOS: https://brew.sh"
+    brew install --cask docker
+    warn "Docker Desktop is installed. Open it once from Applications and"
+    warn "wait until the whale icon says it is running, then re-run this script."
+    open -a Docker 2>/dev/null || true
+    die "Docker Desktop needs its first launch. Start it, wait for it to be ready, then run this script again."
+  else
+    curl -fsSL https://get.docker.com | sh
+    sudo usermod -aG docker "$USER" 2>/dev/null || true
+    warn "Your user was added to the docker group. If 'docker ps' says"
+    warn "permission denied, log out and back in, then re-run this script."
+  fi
+fi
+
+# --- Wait for the Docker daemon -------------------------------------------
+say "Waiting for the Docker daemon…"
+for _ in $(seq 1 30); do
+  docker info >/dev/null 2>&1 && break
+  sleep 2
+done
+docker info >/dev/null 2>&1 || die "Docker is installed but its daemon is not running. Start Docker and re-run this script."
+ok "Docker daemon is running."
+
+# --- Clone WIN OS ----------------------------------------------------------
+if [[ -d "$INSTALL_DIR/.git" ]]; then
+  say "WIN OS checkout already exists at $INSTALL_DIR — updating it."
+  git -C "$INSTALL_DIR" fetch origin "$BRANCH"
+  git -C "$INSTALL_DIR" checkout "$BRANCH"
+  git -C "$INSTALL_DIR" pull --ff-only origin "$BRANCH"
+else
+  say "Cloning WIN OS ($BRANCH)…"
+  git clone --branch "$BRANCH" --depth 1 "$REPO" "$INSTALL_DIR"
+fi
+cd "$INSTALL_DIR"
+
+# --- Configure -------------------------------------------------------------
+if [[ ! -f .env ]]; then
+  cp win-os/.env.example .env
+  ok "Created .env from win-os/.env.example (development defaults)."
+  warn "For anything beyond a local install, edit .env and replace every"
+  warn "placeholder secret before continuing."
+else
+  ok ".env already exists — leaving it untouched."
+fi
+
+# --- Preflight + deploy ----------------------------------------------------
+say "Running preflight checks…"
+bash win-os/infrastructure/deployment/preflight.sh
+ok "Preflight passed."
+
+say "Deploying WIN Core (this builds the images — first run takes a few minutes)…"
+docker compose --profile core -f win-os/compose.prod.yaml up -d --build
+
+say "Verifying the deployment…"
+bash win-os/infrastructure/deployment/verify-deployment.sh
+
+say "WIN OS is installed and verified."
+echo
+echo "  API health:  http://127.0.0.1:8080/health/live"
+echo "  API docs:    http://127.0.0.1:8080/docs"
+echo "  Install dir: $INSTALL_DIR"
+echo
+echo "Optional profiles (run from $INSTALL_DIR):"
+echo "  docker compose --profile intelligence -f win-os/compose.yaml up -d --build"
+echo "  docker compose --profile edge         -f win-os/compose.yaml up -d --build"
+echo "  docker compose --profile monitoring   -f win-os/compose.yaml up -d --build"
+echo "Stop everything:"
+echo "  docker compose --profile core --profile intelligence --profile edge --profile monitoring down"
+</script>
+<script type="text/plain" id="scriptPs"># WIN OS Auto Installer — Windows (PowerShell)
+# Installs everything WIN OS needs and deploys WIN Core on this machine.
+#
+# What it does:
+#   1. Checks for Git, Docker Desktop (WSL2 backend) and the Compose plugin
+#      (installs them via winget if missing)
+#   2. Clones the WIN OS branch of waste-intelligence-platform
+#   3. Creates .env from win-os/.env.example (dev defaults — replace the
+#      secrets before any production use)
+#   4. Runs the shipped PowerShell preflight checks, then deploys WIN Core
+#   5. Runs verify-deployment.ps1 (the same 6 checks CI runs)
+#
+# Usage (run PowerShell as Administrator the first time):
+#   Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+#   .\install-win-os.ps1
+#   .\install-win-os.ps1 -InstallDir C:\win-os
+#
+# Notes: Docker Desktop needs the WSL2 backend (this script enables WSL2;
+# a reboot may be required — it will say so). Ansible control nodes are not
+# supported on Windows; run Ansible from inside WSL2 if you need it.
+# This script never stores or prints any secret. Nothing here is sent
+# anywhere; all installs come from winget's official sources. Review it
+# before running — it is yours to read.
+param(
+    [string]$InstallDir = "$env:USERPROFILE\win-os"
+)
+
+$ErrorActionPreference = 'Stop'
+$Repo   = 'https://github.com/EcoCode-Smart-City-Infrastructure/waste-intelligence-platform.git'
+$Branch = 'win-os/initial-platform'
+
+function Say  { param([string]$m) Write-Host "`n==> $m" -ForegroundColor Cyan }
+function Ok   { param([string]$m) Write-Host "    [ok] $m" -ForegroundColor Green }
+function Warn { param([string]$m) Write-Host "    [!] $m" -ForegroundColor Yellow }
+function Die  { param([string]$m) Write-Host "`n[ERROR] $m" -ForegroundColor Red; exit 1 }
+
+Say 'WIN OS Auto Installer — Windows'
+Write-Host "This will install Git and Docker Desktop (if missing), clone WIN OS into"
+Write-Host "  $InstallDir"
+Write-Host 'and deploy WIN Core there. Press Enter to continue, or Ctrl-C to stop.'
+Read-Host | Out-Null
+
+# --- winget ----------------------------------------------------------------
+if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+    Die 'winget is required (Windows 10 1809+ / Windows 11 with App Installer). Install "App Installer" from the Microsoft Store, then re-run this script.'
+}
+Ok 'winget found.'
+
+# --- WSL2 (required backend for Docker Desktop) ---------------------------
+$wsl = (wsl --status 2>$null) -join "`n"
+if ($wsl -notmatch 'Default Version: 2') {
+    Say 'Enabling WSL2 (required by Docker Desktop)…'
+    wsl --install --no-distribution
+    Warn 'WSL2 was enabled. A reboot is usually required before Docker Desktop'
+    Warn 'can start. Reboot, then re-run this script.'
+    Die 'WSL2 needs a reboot first.'
+}
+Ok 'WSL2 is the default version.'
+
+# --- Git -------------------------------------------------------------------
+if (Get-Command git -ErrorAction SilentlyContinue) { Ok "Git found: $(git --version)" }
+else {
+    Say 'Installing Git via winget…'
+    winget install --id Git.Git -e --accept-source-agreements --accept-package-agreements
+    $env:Path = [System.Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [System.Environment]::GetEnvironmentVariable('Path','User')
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Die 'Git installed but is not on PATH yet. Close this window, open a new PowerShell, and re-run the script.' }
+    Ok 'Git installed.'
+}
+
+# --- Docker Desktop --------------------------------------------------------
+if ((Get-Command docker -ErrorAction SilentlyContinue) -and (docker compose version 2>$null)) {
+    Ok "Docker + Compose found: $(docker --version)"
+} else {
+    Say 'Installing Docker Desktop via winget…'
+    winget install --id Docker.DockerDesktop -e --accept-source-agreements --accept-package-agreements
+    Warn 'Docker Desktop is installed. Launch it once and wait until it says'
+    Warn '"Engine running", then re-run this script.'
+    Start-Process 'C:\Program Files\Docker\Docker\Docker Desktop.exe' -ErrorAction SilentlyContinue
+    Die 'Docker Desktop needs its first launch. Start it, wait until it is running, then run this script again.'
+}
+
+# --- Wait for the Docker daemon -------------------------------------------
+Say 'Waiting for the Docker daemon…'
+$ready = $false
+for ($i = 0; $i -lt 30; $i++) {
+    if (docker info 2>$null) { $ready = $true; break }
+    Start-Sleep -Seconds 2
+}
+if (-not $ready) { Die 'Docker is installed but its daemon is not running. Start Docker Desktop and re-run this script.' }
+Ok 'Docker daemon is running.'
+
+# --- Clone WIN OS ----------------------------------------------------------
+if (Test-Path "$InstallDir\.git") {
+    Say "WIN OS checkout already exists at $InstallDir — updating it."
+    git -C $InstallDir fetch origin $Branch
+    git -C $InstallDir checkout $Branch
+    git -C $InstallDir pull --ff-only origin $Branch
+} else {
+    Say "Cloning WIN OS ($Branch)…"
+    git clone --branch $Branch --depth 1 $Repo $InstallDir
+}
+Set-Location $InstallDir
+
+# --- Configure -------------------------------------------------------------
+if (-not (Test-Path .env)) {
+    Copy-Item win-os\.env.example .env
+    Ok 'Created .env from win-os/.env.example (development defaults).'
+    Warn 'For anything beyond a local install, edit .env and replace every'
+    Warn 'placeholder secret before continuing.'
+} else {
+    Ok '.env already exists — leaving it untouched.'
+}
+
+# --- Preflight + deploy ----------------------------------------------------
+Say 'Running preflight checks…'
+& .\win-os\infrastructure\deployment\preflight.ps1
+Ok 'Preflight passed.'
+
+Say 'Deploying WIN Core (this builds the images — first run takes a few minutes)…'
+docker compose --profile core -f win-os/compose.prod.yaml up -d --build
+
+Say 'Verifying the deployment…'
+& .\win-os\infrastructure\deployment\verify-deployment.ps1
+
+Say 'WIN OS is installed and verified.'
+Write-Host ''
+Write-Host '  API health:  http://127.0.0.1:8080/health/live'
+Write-Host '  API docs:    http://127.0.0.1:8080/docs'
+Write-Host "  Install dir: $InstallDir"
+Write-Host ''
+Write-Host "Optional profiles (run from $InstallDir):"
+Write-Host '  docker compose --profile intelligence -f win-os/compose.yaml up -d --build'
+Write-Host '  docker compose --profile edge         -f win-os/compose.yaml up -d --build'
+Write-Host '  docker compose --profile monitoring   -f win-os/compose.yaml up -d --build'
+Write-Host 'Stop everything:'
+Write-Host '  docker compose --profile core --profile intelligence --profile edge --profile monitoring down'
+</script>
+<script>
+(function(){
+  "use strict";
+  var $ = function(s, c){ return (c||document).querySelector(s); };
+  var $$ = function(s, c){ return Array.prototype.slice.call((c||document).querySelectorAll(s)); };
+
+  var state = {
+    step: 1,
+    platform: "PC",
+    arch: "Auto-detect",
+    edition: "WIN OS Pro",
+    editionSize: 2.1,
+    scanned: false,
+    scanning: false,
+    installed: false,
+    installing: false,
+    installStart: null
+  };
+
+  var BASE = 4.6; // core system files incl. required drivers (GB)
+
+  /* ---------- toast ---------- */
+  var toastTimer = null;
+  function toast(msg){
+    var t = $("#toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 3200);
+  }
+
+  /* ---------- navigation ---------- */
+  var nextBtn = $("#nextBtn"), backBtn = $("#backBtn"), footNote = $("#footNote");
+  var notes = {
+    1: "You can go back at any point before installation begins.",
+    2: "Not sure? Auto-detect in the next step confirms your hardware.",
+    3: "Setup found everything it needs — no manual downloads required.",
+    4: "Nothing is installed yet. Review freely, then continue.",
+    5: "Please keep this machine plugged in during installation.",
+    6: "Almost there — these settings apply on first launch.",
+    7: "WIN OS is installed. You can close this wizard."
+  };
+  var nextLabels = {1:"Continue →",2:"Continue →",3:"Continue →",4:"Install now →",5:"Installing…",6:"Finish →",7:"Done"};
+
+  function showStep(n){
+    state.step = n;
+    $$(".pane").forEach(function(p){ p.classList.remove("on"); });
+    $("#pane-"+n).classList.add("on");
+    $$("#stepsList li").forEach(function(li){
+      var s = +li.getAttribute("data-s");
+      li.classList.toggle("active", s===n);
+      li.classList.toggle("done", s<n);
+      var num = li.querySelector(".n");
+      num.textContent = s<n ? "✓" : s;
+    });
+    $("#mStepLabel").textContent = "Step " + n + " of 7";
+    $("#mBar").style.width = (n/7*100) + "%";
+    backBtn.style.display = (n>1 && n!==5 && n!==7) ? "" : "none";
+    $("#cancelBtn").style.display = (n===7) ? "none" : "";
+    nextBtn.textContent = nextLabels[n];
+    footNote.textContent = notes[n];
+    var foot = $("#wizardFoot");
+    foot.style.display = (n===7) ? "none" : "flex";
+    updateNext();
+    markDownloads();
+    window.scrollTo({top:0, behavior:"smooth"});
+    if(n===3 && !state.scanned && !state.scanning) runScan();
+    if(n===5 && !state.installed && !state.installing) runInstall();
+    if(n===7) fillSummary();
+  }
+  function updateNext(){
+    var dis = false;
+    if(state.step===3 && !state.scanned) dis = true;
+    if(state.step===5) dis = !state.installed;
+    nextBtn.disabled = dis;
+  }
+  nextBtn.addEventListener("click", function(){
+    if(state.step < 7) showStep(state.step+1);
+  });
+  backBtn.addEventListener("click", function(){
+    if(state.step > 1) showStep(state.step-1);
+  });
+  $("#cancelBtn").addEventListener("click", function(){
+    if(state.installing){ toast("Installation is in progress — pause it first, or let it finish. It’s nearly done."); return; }
+    if(doubleTapReset()){ resetWizard(); toast("Setup cancelled. Nothing was installed."); }
+  });
+  // lightweight in-page double-tap guard (no native dialogs in the shell)
+  var resetArmed = false, resetTimer = null;
+  function doubleTapReset(){
+    var b = $("#cancelBtn");
+    if(!resetArmed){
+      resetArmed = true; b.textContent = "Tap again to be sure";
+      resetTimer = setTimeout(function(){ resetArmed=false; b.textContent="Cancel"; }, 2600);
+      return false;
+    }
+    clearTimeout(resetTimer); resetArmed = false; b.textContent = "Cancel";
+    return true;
+  }
+  function resetWizard(){
+    state.scanned = false; state.installed = false; state.installing = false;
+    $$("#scanList li").forEach(function(li){
+      li.querySelector(".slot").innerHTML = '<span class="pendot"></span>';
+      li.querySelector(".st").textContent = "Waiting…";
+    });
+    $("#scanVerdict").classList.remove("show");
+    $("#installLog").innerHTML = "";
+    showStep(1);
+  }
+
+  /* ---------- platform ---------- */
+  $$("#platformCards .card").forEach(function(card){
+    card.addEventListener("click", function(){
+      $$("#platformCards .card").forEach(function(c){ c.classList.remove("sel"); });
+      card.classList.add("sel");
+      state.platform = card.getAttribute("data-platform");
+      var dn = $("#driveName"), df = $("#driveFree");
+      if(state.platform==="Mac"){ dn.textContent = "Macintosh HD — 512 GB SSD"; df.textContent = "238 GB free"; }
+      else if(state.platform==="Linux"){ dn.textContent = "/ (root) — 512 GB SSD"; df.textContent = "238 GB free"; }
+      else { dn.textContent = "Local Disk (C:) — 512 GB SSD"; df.textContent = "238 GB free"; }
+    });
+  });
+  $$("#archSeg button").forEach(function(b){
+    b.addEventListener("click", function(){
+      $$("#archSeg button").forEach(function(x){ x.classList.remove("sel"); });
+      b.classList.add("sel");
+      state.arch = b.getAttribute("data-arch");
+    });
+  });
+
+  /* ---------- scan ---------- */
+  var scanData = [
+    { label:"Host & architecture", result:function(){ return state.platform + " · <b>" + archLabel() + "</b>"; } },
+    { label:"Processor & memory", result:function(){ return "<b>8 cores · 16 GB</b> · simulated host"; } },
+    { label:"Storage", result:function(){ return "<b>Plenty free</b> · simulated host"; } },
+    { label:"Container runtime", result:function(){ return state.platform==="Linux" ? "<b>Docker Compose</b> · ready" : "<b>Docker Desktop</b> · ready"; } },
+    { label:"Network & ports", result:function(){ return "<b>Required ports free</b>"; } },
+    { label:"Database & migrations", result:function(){ return "<b>Ready</b> · migrations at head"; } },
+    { label:"Sensors & edge devices", result:function(){ return "<b>2 devices</b> · ready to pair"; } }
+  ];
+  function archLabel(){
+    if(state.arch !== "Auto-detect") return state.arch;
+    if(state.platform==="Mac") return "Apple silicon";
+    return "x64";
+  }
+  function runScan(){
+    state.scanning = true; state.scanned = false; updateNext();
+    $("#scanVerdict").classList.remove("show");
+    var items = $$("#scanList li");
+    items.forEach(function(li){
+      li.querySelector(".slot").innerHTML = '<span class="pendot"></span>';
+      li.querySelector(".st").textContent = "Waiting…";
+    });
+    var i = 0;
+    function next(){
+      if(i > 0){
+        var prev = items[i-1];
+        prev.querySelector(".slot").innerHTML = '<span class="okdot">✓</span>';
+        prev.querySelector(".st").innerHTML = scanData[i-1].result();
+      }
+      if(i >= items.length){
+        state.scanning = false; state.scanned = true;
+        $("#scanVerdict").classList.add("show");
+        updateNext();
+        return;
+      }
+      var li = items[i];
+      li.querySelector(".slot").innerHTML = '<span class="spin"></span>';
+      li.querySelector(".st").textContent = "Checking…";
+      i++;
+      setTimeout(next, 520 + Math.random()*380);
+    }
+    next();
+  }
+  $("#rescanBtn").addEventListener("click", runScan);
+
+  /* ---------- customise: edition, toggles, sizes ---------- */
+  function fmt(n){ return (Math.round(n*10)/10).toFixed(1) + " GB"; }
+  function calcSize(){
+    var total = BASE + state.editionSize;
+    // edition size already includes its bundled software baseline; toggles adjust optional extras beyond the two always-on driver packs
+    var extra = 0;
+    $$("#compList .tog[data-size]").forEach(function(t){
+      // graphics + network are inside BASE driver allowance only when on
+    });
+    // Simpler honest model: BASE(2.8 core) + required drivers 1.8 + selected optionals
+    total = 2.8 + 1.8;
+    $$("#compList .tog[data-size]").forEach(function(t){
+      if(t.getAttribute("aria-checked")==="true") total += parseFloat(t.getAttribute("data-size"));
+    });
+    // edition adds platform services not in the toggle list
+    total += (state.edition==="WIN OS Core" ? 0 : state.edition==="WIN OS Pro" ? 0.9 : 1.6);
+    return Math.round(total*10)/10;
+  }
+  function refreshSize(){
+    var total = calcSize();
+    $("#totalSize").textContent = fmt(total);
+    $("#totalTime").textContent = "~" + Math.max(6, Math.round(total*1.4)) + " minutes";
+    $("#sideSize").textContent = fmt(total);
+    $("#sideBar").style.width = Math.min(100, total/512*100*6) + "%";
+    $("#driveNeed").textContent = fmt(total);
+    $("#driveUse").style.width = (total/512*100) + "%";
+    return total;
+  }
+  $$("#editionCards .card").forEach(function(card){
+    card.addEventListener("click", function(){
+      $$("#editionCards .card").forEach(function(c){ c.classList.remove("sel"); });
+      card.classList.add("sel");
+      state.edition = card.getAttribute("data-edition");
+      // keep toggles in sync with edition bundles
+      var map = {
+        "WIN OS Core":   { "Forecasting Engine":false, "AI Copilot":false, "Monitoring Stack":true,  "Edge Bridge":false },
+        "WIN OS Pro":    { "Forecasting Engine":true,  "AI Copilot":true,  "Monitoring Stack":true,  "Edge Bridge":false },
+        "WIN OS Edge":   { "Forecasting Engine":true,  "AI Copilot":true,  "Monitoring Stack":true,  "Edge Bridge":true }
+      }[state.edition];
+      $$("#compList .tog.comp-opt").forEach(function(t){
+        var name = t.getAttribute("aria-label");
+        if(map && name in map) t.setAttribute("aria-checked", map[name] ? "true" : "false");
+      });
+      refreshSize();
+    });
+  });
+  $$(".tog").forEach(function(t){
+    t.addEventListener("click", function(){
+      if(t.disabled) return;
+      t.setAttribute("aria-checked", t.getAttribute("aria-checked")==="true" ? "false" : "true");
+      refreshSize();
+    });
+  });
+  refreshSize();
+
+  /* ---------- install simulation ---------- */
+  var logEl = $("#installLog");
+  var fullLog = [];
+  function stamp(){
+    var d = new Date();
+    return "[" + String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0") + ":" + String(d.getSeconds()).padStart(2,"0") + "]";
+  }
+  function log(msg, cls){
+    var line = stamp() + "  " + msg;
+    fullLog.push(line);
+    var div = document.createElement("div");
+    if(cls) div.className = cls;
+    div.innerHTML = '<span class="t">' + stamp() + '</span>  ' + msg;
+    logEl.appendChild(div);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  var phases = [
+    { name:"Preparing & verifying the install plan", dur:2600, logs:[
+      "Install plan ready: " + "PLACEHOLDER_PLAN",
+      "Preflight re-checked against the plan — all groups pass",
+      "Backup point noted — the stack can be stopped and removed cleanly"
+    ]},
+    { name:"Pulling WIN OS service images", dur:5200, logs:[
+      "Pulling service images: api · forecasting · copilot · monitoring · edge",
+      "Writing the Compose deployment for this host",
+      "Applying the " + "PLACEHOLDER_PLAT" + " host profile"
+    ]},
+    { name:"Preparing runtime & dependencies", dur:6200, logs:[
+      "Preparing container runtime for this host",
+      "Resolving service dependencies and environment",
+      "Preparing edge device drivers for pairing",
+      "Network and port configuration applied",
+      "Runtime ready — all dependencies resolved"
+    ]},
+    { name:"Deploying software & services", dur:5200, logs:[
+      "Running database migrations to head",
+      "Starting core API — health check passed",
+      "Starting Forecasting Engine — ready",
+      "Starting AI Copilot — ready",
+      "Starting Monitoring Stack — all probes green"
+    ]},
+    { name:"Configuring & verifying", dur:3600, logs:[
+      "Seeding the first workspace, facility, and device",
+      "Pairing edge devices found in the system check",
+      "Deployment verification — 6 of 6 checks passed"
+    ]}
+  ];
+
+  var installTimer = null, paused = false, speed = 1, progress = 0, phaseIdx = 0, phaseStart = null, installElapsedBase = 0;
+
+  function runInstall(){
+    state.installing = true; state.installStart = Date.now();
+    progress = 0; phaseIdx = 0; paused = false;
+    logEl.innerHTML = ""; fullLog = [];
+    // bake dynamic plan lines now that choices are known
+    phases[0].logs[0] = "Install plan ready: " + state.edition + " on " + state.platform + " (" + archLabel() + ") · " + fmt(calcSize());
+    phases[1].logs[2] = "Applying " + state.platform + " configuration profile";
+    var totalSize = calcSize();
+    var opted = selectedSoftware();
+    if(opted.indexOf("Edge Bridge")===-1){
+      phases[3].logs = phases[3].logs.filter(function(l){ return l.indexOf("edge")===-1; });
+    }
+    log("WIN OS Setup started — " + state.edition + " · " + state.platform, "g");
+    var totalDur = phases.reduce(function(a,p){ return a+p.dur; }, 0);
+    var start = Date.now();
+    var logged = phases.map(function(){ return 0; });
+
+    function setPhaseUI(){
+      $$("#phaseList li").forEach(function(li, idx){
+        li.classList.toggle("done", idx < phaseIdx);
+        li.classList.toggle("cur", idx === phaseIdx);
+        var tm = li.querySelector(".tm");
+        if(idx < phaseIdx) tm.textContent = "✓ Done";
+        else if(idx === phaseIdx) tm.textContent = "Installing…";
+        else tm.textContent = "";
+        if(idx < phaseIdx){
+          var slot = li.firstChild;
+        }
+      });
+      var names = ["Preparing setup","Pulling service images","Preparing runtime","Deploying services","Final verification"];
+      $("#curTask").textContent = names[Math.min(phaseIdx, names.length-1)] + "…";
+      var details = [
+        "Checking the install plan against your preflight results.",
+        "Pulling " + fmt(totalSize) + " of WIN OS service images (illustrative).",
+        "Preparing the runtime, dependencies, and edge device drivers.",
+        "Deploying " + (selectedSoftware().join(", ") || "core services") + ".",
+        "Seeding your workspace, pairing devices, and running final checks."
+      ];
+      $("#curDetail").textContent = details[Math.min(phaseIdx, details.length-1)];
+    }
+    setPhaseUI();
+
+    function tick(){
+      if(paused){ installTimer = setTimeout(tick, 200); return; }
+      var elapsed = (Date.now() - start) * speed + installElapsedBase;
+      // recompute with speed by scaling: simpler — track virtual elapsed
+      virtualElapsed += 100 * speed;
+      var ve = virtualElapsed;
+      // find phase
+      var acc = 0, newPhase = phases.length-1;
+      for(var i=0;i<phases.length;i++){
+        if(ve < acc + phases[i].dur){ newPhase = i; break; }
+        acc += phases[i].dur;
+      }
+      if(ve >= totalDur){ newPhase = phases.length; }
+      if(newPhase !== phaseIdx){
+        phaseIdx = newPhase;
+        if(phaseIdx < phases.length) setPhaseUI();
+      }
+      // emit logs proportionally
+      phases.forEach(function(p, pi){
+        var phaseElapsed = Math.min(Math.max(ve - phaseStartOffset(pi), 0), p.dur);
+        var should = Math.floor(phaseElapsed / p.dur * p.logs.length);
+        while(logged[pi] < should && logged[pi] < p.logs.length){
+          log(p.logs[logged[pi]], pi===2 && logged[pi]===p.logs.length-1 ? "g" : "");
+          logged[pi]++;
+        }
+      });
+      progress = Math.min(100, Math.round(ve/totalDur*100));
+      $("#ringPct").textContent = progress + "%";
+      $("#ringFg").style.strokeDashoffset = 289 - 289*progress/100;
+      var remainMs = Math.max(0, (totalDur - ve)/speed);
+      var remainS = Math.ceil(remainMs/1000);
+      $("#etaTxt").textContent = progress>=100 ? "Complete" : "About " + Math.floor(remainS/60) + " min " + (remainS%60) + " sec remaining at this pace";
+      if(ve >= totalDur){
+        // flush remaining logs
+        phases.forEach(function(p, pi){ while(logged[pi] < p.logs.length){ log(p.logs[logged[pi]]); logged[pi]++; } });
+        $$("#phaseList li").forEach(function(li){ li.classList.remove("cur"); li.classList.add("done"); li.querySelector(".tm").textContent = "✓ Done"; });
+        $("#curTask").textContent = "Installation complete";
+        $("#curDetail").textContent = "Everything installed and verified. Continue to personalise your setup.";
+        $("#installTitle").textContent = "Installation complete";
+        log("WIN OS " + state.edition + " installed successfully ✓", "g");
+        state.installing = false; state.installed = true;
+        state.installSeconds = Math.max(1, Math.round(virtualElapsed/1000));
+        $("#pauseBtn").textContent = "Pause";
+        nextBtn.textContent = "Continue →";
+        updateNext();
+        toast("Simulated install complete — all services deployed and verified.");
+        return;
+      }
+      installTimer = setTimeout(tick, 100);
+    }
+    var virtualElapsed = 0;
+    function phaseStartOffset(pi){ var a=0; for(var j=0;j<pi;j++) a+=phases[j].dur; return a; }
+    tick();
+  }
+
+  $("#pauseBtn").addEventListener("click", function(){
+    if(!state.installing) return;
+    paused = !paused;
+    this.textContent = paused ? "Resume" : "Pause";
+    if(paused) log("Installation paused by user", "w");
+    else log("Installation resumed");
+  });
+  $("#speedBtn").addEventListener("click", function(){
+    speed = speed===1 ? 2 : speed===2 ? 4 : 1;
+    this.textContent = "Speed: " + speed + "×";
+  });
+
+  /* ---------- real installer downloads ---------- */
+  function downloadScript(id, filename){
+    var el = document.getElementById(id);
+    if(!el) return;
+    var blob = new Blob([el.textContent], {type:"text/plain;charset=utf-8"});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+  }
+  $("#dlSh").addEventListener("click", function(){
+    downloadScript("scriptSh", "install-win-os.sh");
+    toast("install-win-os.sh downloaded — run it with: bash install-win-os.sh");
+  });
+  $("#dlPs").addEventListener("click", function(){
+    downloadScript("scriptPs", "install-win-os.ps1");
+    toast("install-win-os.ps1 downloaded — run it in PowerShell as Administrator.");
+  });
+  function markDownloads(){
+    var sh = state.platform !== "PC";
+    $("#recSh").style.display = sh ? "" : "none";
+    $("#recPs").style.display = sh ? "none" : "";
+  }
+
+  function selectedSoftware(){
+    var out = [];
+    $$("#compList .tog.comp-opt").forEach(function(t){
+      if(t.getAttribute("aria-checked")==="true") out.push(t.getAttribute("aria-label"));
+    });
+    return out;
+  }
+
+  /* ---------- finish ---------- */
+  function fillSummary(){
+    $("#sumPlatform").textContent = state.platform + " · " + archLabel();
+    $("#sumEdition").textContent = state.edition;
+    $("#sumDevice").textContent = ($("#devName").value || "WIN-Workstation");
+    var sw = selectedSoftware();
+    $("#sumSoftware").textContent = sw.length ? sw.join(" · ") : "Core services only";
+    $("#sumSize").textContent = fmt(calcSize());
+    $("#sumTime").textContent = state.installSeconds ? state.installSeconds + " seconds (demo pace)" : "—";
+    var fl = $("#finalLog");
+    fl.innerHTML = "";
+    fullLog.forEach(function(line){
+      var d = document.createElement("div"); d.textContent = line; fl.appendChild(d);
+    });
+  }
+  $("#launchBtn").addEventListener("click", function(){
+    toast("Launching WIN OS on “" + ($("#devName").value || "WIN-Workstation") + "” — welcome to your workspace.");
+  });
+  $("#logBtn").addEventListener("click", function(){
+    var fl = $("#finalLog");
+    var open = fl.style.display !== "none";
+    fl.style.display = open ? "none" : "block";
+    this.textContent = open ? "View install log" : "Hide install log";
+  });
+  $("#restartBtn").addEventListener("click", function(){
+    resetWizard();
+    toast("Setup reset — ready to run again.");
+  });
+
+  showStep(1);
+})();
+</script>
+<script>
+/* WIN OS Installer — Electron native shim.
+   Runs only inside the desktop app (window.winOS is exposed by preload.js).
+   On the web the wizard is unchanged: the buttons download the scripts.
+   In the app, a "Run installer now" button appears in the "Get the real
+   installer" panel. It asks the main process to run the bundled script
+   (consent dialog first, OS elevation prompt when admin rights are needed)
+   and streams the installer's output into the install log below. */
+(function(){
+  if (!window.winOS) return;
+  var logEl = document.querySelector('.log');
+  function logLine(text, kind){
+    if (!logEl) return;
+    var lines = String(text).split('\n');
+    lines.forEach(function(line){
+      if (!line) return;
+      var d = document.createElement('div');
+      d.textContent = line;
+      if (kind) d.className = kind;
+      logEl.appendChild(d);
+    });
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+  function findButton(name){
+    var btns = document.querySelectorAll('button');
+    for (var i = 0; i < btns.length; i++) {
+      if (btns[i].textContent.indexOf(name) !== -1) return btns[i];
+    }
+    return null;
+  }
+  var shBtn = findButton('install-win-os.sh');
+  var psBtn = findButton('install-win-os.ps1');
+  var anchor = shBtn ? shBtn.parentElement : null;
+  if (!anchor) return;
+
+  // Highlight the button for this machine's OS (real platform, not UA sniffing).
+  window.winOS.getPlatform().then(function(p){
+    var isWin = p.platform === 'win32';
+    var show = function(el, on){ if (el) el.style.display = on ? '' : 'none'; };
+    var recSh = document.getElementById('recSh');
+    var recPs = document.getElementById('recPs');
+    show(recSh, !isWin); show(recPs, isWin);
+  });
+
+  var runBtn = document.createElement('button');
+  runBtn.type = 'button';
+  runBtn.className = 'dl-btn run-native';
+  runBtn.innerHTML = '<span><span class="fn">Run installer now</span>'
+    + '<span class="fm">Installs WIN OS on this computer — asks your permission first</span></span>';
+  var status = document.createElement('p');
+  status.className = 'dl-how';
+  status.textContent = 'Runs the real installer here in the app. It installs Git and Docker if they are missing, then deploys WIN OS and verifies it. Anything needing administrator rights asks through your operating system.';
+  anchor.parentElement.insertBefore(runBtn, anchor);
+  anchor.parentElement.insertBefore(status, anchor);
+
+  window.winOS.onInstallLog(function(ev){ logLine(ev.text, ev.stream === 'stderr' ? 'err' : ''); });
+  window.winOS.onInstallDone(function(ev){
+    runBtn.disabled = false;
+    if (ev.inTerminal) {
+      status.textContent = 'The installer opened in a terminal window — follow its prompts there, then come back and check the API health below.';
+    } else if (ev.code === 0) {
+      status.textContent = 'WIN OS installed and verified. API health: http://127.0.0.1:8080/health/live — docs at /docs.';
+      window.winOS.checkHealth().then(function(h){
+        logLine(h.ok ? 'API health check: OK (' + h.status + ')' : 'API health check: not answering yet (' + h.body + ')');
+      });
+    } else if (ev.code !== null) {
+      status.textContent = 'The installer stopped with exit code ' + ev.code + '. Read the log above for the failing step — nothing was left half-installed without a message.';
+    }
+  });
+
+  runBtn.addEventListener('click', function(){
+    runBtn.disabled = true;
+    status.textContent = 'Starting the installer…';
+    window.winOS.runInstaller().then(function(res){
+      if (!res.started) {
+        runBtn.disabled = false;
+        status.textContent = res.reason || 'Installer did not start.';
+        logLine('Installer did not start: ' + (res.reason || 'unknown reason'), 'err');
+      } else {
+        status.textContent = 'Installing… follow the prompts if your system asks for administrator permission.';
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>
